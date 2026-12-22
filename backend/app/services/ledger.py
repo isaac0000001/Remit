@@ -302,7 +302,7 @@ class LedgerService:
                     else_=-LedgerEntry.amount,
                 )
             ),
-            Decimal("0"),
+            Decimal(0),
         )
 
         balance_result = await db.execute(
