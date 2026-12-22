@@ -30,6 +30,23 @@ def test_access_token_round_trip():
     assert payload["iss"] == "remit-api"
 
 
+def test_customer_token_cannot_be_used_as_admin_token():
+    from jwt.exceptions import InvalidTokenError
+
+    token = create_access_token("customer-test-id")
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(token, expected_type="admin_access")
+
+
+def test_admin_token_is_separate_from_customer_token():
+    from jwt.exceptions import InvalidTokenError
+
+    token = create_access_token("admin-test-id", token_type="admin_access")
+    assert decode_access_token(token, expected_type="admin_access")["sub"] == "admin-test-id"
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(token)
+
+
 def test_invalid_access_token_is_rejected():
     from jwt.exceptions import InvalidTokenError
 
@@ -69,6 +86,8 @@ def test_all_backend_models_are_registered_for_migrations():
         "ledger_entries",
         "payments",
         "kyc_records",
+        "admin_users",
+        "admin_audit_events",
     }
 
     assert set(Base.metadata.tables) == expected_tables
