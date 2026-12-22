@@ -14,6 +14,7 @@ from app.compliance_models import AMLStatus, KYCRecord, KYCStatus
 from app.database import get_db
 from app.admin_models import AdminAuditEvent, AdminUser
 from app.models import Customer, CustomerStatus
+from app.config import settings
 from app.security import create_access_token, decode_access_token, verify_password
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
@@ -93,7 +94,7 @@ async def admin_login(data: AdminLogin, db: Db):
     if admin is None or not admin.is_active or not verify_password(data.password, admin.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
     token = create_access_token(admin.id.hex, token_type="admin_access")
-    return AdminToken(access_token=token, expires_in=30 * 60)
+    return AdminToken(access_token=token, expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
 
 
 @router.get("/me")
