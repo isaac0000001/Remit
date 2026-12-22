@@ -2,216 +2,99 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
-from argon2.exceptions import (
-    InvalidHashError,
-    VerificationError,
-)
+from argon2.exceptions import InvalidHashError, VerificationError
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 
 from app.config import settings
 
-# =========================================================
-
-# SECURITY CONFIGURATION
-# =========================================================
-
 password_hash = PasswordHash.recommended()
-
 ALGORITHM = "HS256"
 TOKEN_ISSUER = "remit-api"
 
 
-# =========================================================
-# PASSWORD VALIDATION
-# =========================================================
-
 def validate_password(password: str) -> None:
-    """
-    Validate password input before hashing.
-    """
-
     if not isinstance(password, str):
         raise TypeError("Password must be a string.")
-
     if len(password) < 12:
-        raise ValueError(
-            "Password must contain at least 12 characters."
-        )
-
+        raise ValueError("Password must contain at least 12 characters.")
     if len(password) > 128:
-        raise ValueError(
-            "Password must not exceed 128 characters."
-        )
+        raise ValueError("Password must not exceed 128 characters.")
 
-
-# =========================================================
-# PASSWORD HASHING
-# =========================================================
 
 def hash_password(password: str) -> str:
-    """
-    Hash passwords using the recommended Argon2 configuration.
-    """
-
     validate_password(password)
-
     return password_hash.hash(password)
 
 
-# =========================================================
-# PASSWORD VERIFICATION
-# =========================================================
-
-def verify_password(
-    password: str,
-    hashed_password: str,
-) -> bool:
-    """
-    Verify a password against its stored Argon2 hash.
-    """
-
-    if not isinstance(password, str):
+def verify_password(password: str, hashed_password: str) -> bool:
+    if not isinstance(password, str) or not isinstance(hashed_password, str):
         return False
-
-    if not isinstance(hashed_password, str):
+    if not password or len(password) > 128 or not hashed_password:
         return False
-
-    if not password or len(password) > 128:
-        return False
-
-    if not hashed_password:
-        return False
-
     try:
-        return password_hash.verify(
-            password,
-            hashed_password,
-        )
-
-    except (
-        InvalidHashError,
-        VerificationError,
-        ValueError,
-    ):
+        return password_hash.verify(password, hashed_password)
+    except (InvalidHashError, VerificationError, ValueError):
         return False
 
-
-# =========================================================
-# CREATE ACCESS TOKEN
-# =========================================================
 
 def create_access_token(
     subject: str,
     expires_delta: timedelta | None = None,
+    token_type: str = "access",
 ) -> str:
-    """
-    Generate a signed JWT access token.
-    """
-
     if not isinstance(subject, str) or not subject.strip():
-        raise ValueError(
-            "A valid token subject is required."
-        )
-
+        raise ValueError("A valid token subject is required.")
+    if token_type not in {"access", "admin_access"}:
+        raise ValueError("Invalid token type.")
     if expires_delta is None:
-        expires_delta = timedelta(
-            minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
-        )
-
+        expires_delta = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     if expires_delta.total_seconds() <= 0:
-        raise ValueError(
-            "Token expiration must be in the future."
-        )
-
+        raise ValueError("Token expiration must be in the future.")
     now = datetime.now(UTC)
-
-    expires = now + expires_delta
-
     payload = {
         "sub": subject,
         "iat": now,
-        "exp": expires,
+        "exp": now + expires_delta,
         "iss": TOKEN_ISSUER,
-        "type": "access",
+        "type": token_type,
     }
-
-    secret = settings.SECRET_KEY.get_secret_value()
-
     return jwt.encode(
         payload,
-        secret,
+        settings.SECRET_KEY.get_secret_value(),
         algorithm=ALGORITHM,
     )
 
 
-# =========================================================
-# DECODE AND VERIFY ACCESS TOKEN
-# =========================================================
-
-def decode_access_token(token: str) -> dict[str, Any]:
-    """
-    Verify JWT signature, issuer, expiration and required claims.
-    """
-
-    if not isinstance(token, str) or not token:
-        raise InvalidTokenError(
-            "Access token is missing."
-        )
-
-    if len(token) > 8192:
-        raise InvalidTokenError(
-            "Access token is too large."
-        )
-
-    secret = settings.SECRET_KEY.get_secret_value()
-
+def decode_access_token(
+    token: str,
+    expected_type: str = "access",
+) -> dict[str, Any]:
+    if not isinstance(token, str) or not token or len(token) > 8192:
+        raise InvalidTokenError("Access token is missing or invalid.")
+    if expected_type not in {"access", "admin_access"}:
+        raise InvalidTokenError("Invalid expected token type.")
     try:
         payload = jwt.decode(
             token,
-            secret,
+            settings.SECRET_KEY.get_secret_value(),
             algorithms=[ALGORITHM],
             issuer=TOKEN_ISSUER,
             options={
-                "require": [
-                    "exp",
-                    "iat",
-                    "sub",
-                    "iss",
-                    "type",
-                ],
+                "require": ["exp", "iat", "sub", "iss", "type"],
                 "verify_signature": True,
                 "verify_exp": True,
                 "verify_iat": True,
                 "verify_iss": True,
             },
         )
-
     except InvalidTokenError:
         raise
-
     except (TypeError, ValueError) as exc:
-        raise InvalidTokenError(
-            "Invalid access token."
-        ) from exc
-
-    # Ensure the token is an access token.
-    if payload.get("type") != "access":
-        raise InvalidTokenError(
-            "Invalid token type."
-        )
-
-    # Validate customer identifier.
+        raise InvalidTokenError("Invalid access token.") from exc
+    if payload.get("type") != expected_type:
+        raise InvalidTokenError("Invalid token type.")
     subject = payload.get("sub")
-
     if not isinstance(subject, str) or not subject.strip():
-        raise InvalidTokenError(
-            "Invalid token subject."
-        )
-
+        raise InvalidTokenError("Invalid token subject.")
     return payload
-
-
-# =========================================================
-# END
-# =========================================================
