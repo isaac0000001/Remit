@@ -9,16 +9,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.api.auth import router as auth_router
+from app.api.compliance import router as compliance_router
+from app.api.ledger import router as ledger_router
+from app.api.payments import router as payments_router
 from app.config import get_settings
 from app.database import (
     check_database_connection,
     close_database,
 )
-
-from app.api.auth import router as auth_router
-from app.api.compliance import router as compliance_router
-from app.api.ledger import router as ledger_router
-from app.api.payments import router as payments_router
 
 
 # =========================================================
