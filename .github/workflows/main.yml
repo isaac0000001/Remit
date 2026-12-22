@@ -83,6 +83,14 @@ jobs:
           alembic upgrade head --sql > /tmp/remit-migrations.sql
           test -s /tmp/remit-migrations.sql
 
+      - name: Apply migrations to temporary PostgreSQL
+        env:
+          APP_ENV: testing
+          SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
+          DATABASE_URL: "postgresql+asyncpg://remit_test:remit_test@localhost:5432/remit_test"
+        run: |
+          alembic upgrade head
+
       - name: Run automated tests
         env:
           APP_ENV: testing
