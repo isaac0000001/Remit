@@ -53,3 +53,48 @@ def test_payment_create_rejects_non_positive_amount(amount):
 def test_payment_create_rejects_invalid_currency_length():
     with pytest.raises(ValidationError):
         PaymentCreate(amount=Decimal("10.00"), currency="EURO")
+
+
+def test_all_backend_models_are_registered_for_migrations():
+    from app.compliance_models import KYCRecord  # noqa: F401
+    from app.models import Base
+    from app.payment_models import Payment  # noqa: F401
+
+    expected_tables = {
+        "customers",
+        "wallets",
+        "ledger_accounts",
+        "transfers",
+        "ledger_transactions",
+        "ledger_entries",
+        "payments",
+        "kyc_records",
+    }
+
+    assert set(Base.metadata.tables) == expected_tables
+
+
+def test_initial_database_migration_exists():
+    from pathlib import Path
+
+    migration = (
+        Path(__file__).parents[1]
+        / "migrations"
+        / "versions"
+        / "20261222_0001_initial_schema.py"
+    )
+
+    assert migration.is_file()
+    source = migration.read_text(encoding="utf-8")
+    assert 'revision: str = "20261222_0001"' in source
+    for table in (
+        "customers",
+        "wallets",
+        "ledger_accounts",
+        "transfers",
+        "ledger_transactions",
+        "ledger_entries",
+        "payments",
+        "kyc_records",
+    ):
+        assert f'"{table}"' in source
