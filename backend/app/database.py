@@ -1,6 +1,5 @@
-from collections.abc import AsyncGenerator
 import logging
-from typing import Optional
+from collections.abc import AsyncGenerator
 
 from fastapi import HTTPException, status
 from pydantic import SecretStr
@@ -23,11 +22,9 @@ logger = logging.getLogger(__name__)
 # DATABASE STATE
 # =========================================================
 
-engine: Optional[AsyncEngine] = None
+engine: AsyncEngine | None = None
 
-AsyncSessionLocal: Optional[
-    async_sessionmaker[AsyncSession]
-] = None
+AsyncSessionLocal: async_sessionmaker[AsyncSession] | None = None
 
 
 # =========================================================
@@ -182,8 +179,6 @@ async def close_database() -> None:
     """
     Gracefully closes the database connection pool.
     """
-
-    global engine
 
     if engine is not None:
         await engine.dispose()
