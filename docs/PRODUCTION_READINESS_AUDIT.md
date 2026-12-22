@@ -47,3 +47,14 @@ Status: hardening in progress; not approved for live customer funds.
 5. Connect the frontend to real authenticated APIs and remove all demo data.
 6. Complete staging end-to-end tests, security review, backup/restore and deployment smoke tests.
 7. Obtain required legal, regulatory and partner approvals before any live launch.
+
+
+## Administrator and compliance stage
+
+Added a separate administrator identity table and a separate JWT token type. Customer access tokens are rejected by administrator routes. Administrator roles are checked server-side. The compliance API now supports paginated KYC queue review, KYC/AML decisions, and customer status changes. Customer activation is blocked unless KYC is approved, AML is clear, and the customer's email is verified. Administrator actions create audit-event records.
+
+The first administrator is provisioned through the controlled `backend/scripts/create_admin.py` command using environment variables from a trusted deployment shell. There is intentionally no public administrator-registration endpoint.
+
+This stage is code-complete on the hardening branch only after CI passes. The new migration `20261222_0002` must be reviewed against the actual hosted database and applied only after a verified backup and migration-history inspection. Do not run the bootstrap script against production until the migration is safely applied and the database is confirmed.
+
+Remaining launch blockers include verified email delivery, MFA for administrators, rate limiting and login-abuse controls, stronger tamper-evident audit retention, beneficiary and payout workflows, authenticated frontend integration, provider sandbox reconciliation, operational recovery testing, independent security review, and legal/regulatory approvals. No real funds should be accepted until these are complete.
