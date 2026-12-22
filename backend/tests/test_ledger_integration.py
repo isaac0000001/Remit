@@ -6,6 +6,8 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.compliance_models import KYCRecord  # noqa: F401
+from app.payment_models import Payment  # noqa: F401
 from app.models import (
     AccountType,
     Customer,
