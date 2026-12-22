@@ -61,6 +61,7 @@ async def create_checkout(
     db.add(payment)
     await db.commit()
     await db.refresh(payment)
+    payment_id = payment.id
 
     try:
         service = FlutterwaveService()
@@ -78,7 +79,7 @@ async def create_checkout(
     except Exception as exc:
         await db.rollback()
         failed_result = await db.execute(
-            select(Payment).where(Payment.id == payment.id)
+            select(Payment).where(Payment.id == payment_id)
         )
         failed_payment = failed_result.scalar_one()
         if failed_payment.status == PaymentStatus.PENDING:
