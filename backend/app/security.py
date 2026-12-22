@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -32,7 +32,7 @@ def validate_password(password: str) -> None:
     """
 
     if not isinstance(password, str):
-        raise ValueError("Password must be a string.")
+        raise TypeError("Password must be a string.")
 
     if len(password) < 12:
         raise ValueError(
@@ -124,7 +124,7 @@ def create_access_token(
             "Token expiration must be in the future."
         )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     expires = now + expires_delta
 
