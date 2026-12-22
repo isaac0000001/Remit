@@ -1,5 +1,4 @@
 import httpx
-
 from decimal import Decimal
 
 from app.config import settings
