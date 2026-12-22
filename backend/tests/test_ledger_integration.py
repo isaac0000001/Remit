@@ -204,3 +204,145 @@ async def test_ledger_rejects_unbalanced_transaction(db_session):
         )
 
     assert getattr(error.value, "status_code", None) == 400
+
+
+@pytest.mark.anyio
+async def test_verified_flutterwave_payment_credits_wallet_once(
+    db_session,
+    monkeypatch,
+):
+    from app.api import payments as payments_api
+    from app.payment_models import Payment, PaymentStatus
+
+    customer = await create_active_customer(db_session)
+    payment = Payment(
+        customer_id=customer.id,
+        tx_ref=f"REMIT-{uuid.uuid4().hex.upper()}",
+        amount=Decimal("42.50"),
+        currency="EUR",
+        status=PaymentStatus.PENDING,
+    )
+    db_session.add(payment)
+    await db_session.commit()
+
+    class FakeFlutterwaveService:
+        async def verify_payment(self, transaction_id):
+            return {
+                "id": transaction_id,
+                "tx_ref": payment.tx_ref,
+                "status": "successful",
+                "amount": "42.50",
+                "currency": "EUR",
+            }
+
+    monkeypatch.setattr(
+        payments_api,
+        "FlutterwaveService",
+        FakeFlutterwaveService,
+    )
+
+    settled = await payments_api.verify_and_update_payment(
+        "987654321",
+        payment.tx_ref,
+        db_session,
+    )
+
+    assert settled.status == PaymentStatus.SUCCESSFUL
+    assert settled.provider_transaction_id == "987654321"
+
+    ledger_result = await db_session.execute(
+        select(LedgerTransaction).where(
+            LedgerTransaction.reference == f"FLUTTERWAVE:{payment.tx_ref}"
+        )
+    )
+    ledger_transaction = ledger_result.scalar_one()
+    assert ledger_transaction.status == LedgerStatus.POSTED
+
+    entries_result = await db_session.execute(
+        select(LedgerEntry).where(
+            LedgerEntry.ledger_transaction_id == ledger_transaction.id
+        )
+    )
+    entries = entries_result.scalars().all()
+    assert len(entries) == 2
+    assert sum(
+        (entry.amount for entry in entries if entry.direction == EntryDirection.DEBIT),
+        Decimal(0),
+    ) == Decimal("42.50000000")
+    assert sum(
+        (entry.amount for entry in entries if entry.direction == EntryDirection.CREDIT),
+        Decimal(0),
+    ) == Decimal("42.50000000")
+
+    # A repeated provider notification must not create a second credit.
+    repeated = await payments_api.verify_and_update_payment(
+        "987654321",
+        payment.tx_ref,
+        db_session,
+    )
+    assert repeated.id == settled.id
+
+    count_result = await db_session.execute(
+        select(func.count()).select_from(LedgerTransaction).where(
+            LedgerTransaction.reference == f"FLUTTERWAVE:{payment.tx_ref}"
+        )
+    )
+    assert count_result.scalar_one() == 1
+
+
+@pytest.mark.anyio
+async def test_flutterwave_amount_mismatch_does_not_credit_wallet(
+    db_session,
+    monkeypatch,
+):
+    from fastapi import HTTPException
+
+    from app.api import payments as payments_api
+    from app.payment_models import Payment, PaymentStatus
+
+    customer = await create_active_customer(db_session)
+    payment = Payment(
+        customer_id=customer.id,
+        tx_ref=f"REMIT-{uuid.uuid4().hex.upper()}",
+        amount=Decimal("42.50"),
+        currency="EUR",
+        status=PaymentStatus.PENDING,
+    )
+    db_session.add(payment)
+    await db_session.commit()
+
+    class FakeFlutterwaveService:
+        async def verify_payment(self, transaction_id):
+            return {
+                "id": transaction_id,
+                "tx_ref": payment.tx_ref,
+                "status": "successful",
+                "amount": "4.25",
+                "currency": "EUR",
+            }
+
+    monkeypatch.setattr(
+        payments_api,
+        "FlutterwaveService",
+        FakeFlutterwaveService,
+    )
+
+    with pytest.raises(HTTPException) as error:
+        await payments_api.verify_and_update_payment(
+            "123456789",
+            payment.tx_ref,
+            db_session,
+        )
+
+    assert error.value.status_code == 400
+
+    await db_session.rollback()
+    payment_result = await db_session.execute(
+        select(Payment).where(Payment.id == payment.id)
+    )
+    assert payment_result.scalar_one().status == PaymentStatus.PENDING
+
+    ledger_count = await db_session.execute(
+        select(func.count()).select_from(LedgerTransaction)
+    )
+    assert ledger_count.scalar_one() == 0
