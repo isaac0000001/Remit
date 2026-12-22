@@ -94,4 +94,3 @@ async def deactivate_beneficiary(
         raise HTTPException(status_code=404, detail="Beneficiary not found.")
     beneficiary.is_active = False
     await db.commit()
-    return None
