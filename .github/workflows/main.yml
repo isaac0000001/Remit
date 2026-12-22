@@ -60,8 +60,4 @@ jobs:
 
       - name: Run automated tests
         run: |
-          if [ -d tests ]; then
-            pytest tests -v
-          else
-            echo "No tests directory exists yet. Test execution skipped."
-          fi
+          pytest tests -v
