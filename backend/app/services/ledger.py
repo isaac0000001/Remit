@@ -9,11 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import (
     AccountType,
     Customer,
+    EntryDirection,
     LedgerAccount,
     LedgerEntry,
     LedgerStatus,
     LedgerTransaction,
-    EntryDirection,
     Wallet,
     WalletStatus,
 )
@@ -117,8 +117,8 @@ class LedgerService:
 
         totals = defaultdict(
             lambda: {
-                "debit": Decimal("0"),
-                "credit": Decimal("0"),
+                "debit": Decimal(0),
+                "credit": Decimal(0),
             }
         )
 
@@ -286,7 +286,7 @@ class LedgerService:
             )
         )
 
-        balance = Decimal("0")
+        balance = Decimal(0)
 
         for entry in entries_result.scalars().all():
 
