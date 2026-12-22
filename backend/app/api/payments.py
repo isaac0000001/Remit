@@ -144,6 +144,9 @@ async def verify_and_update_payment(
     if payment_snapshot.status == PaymentStatus.SUCCESSFUL:
         return payment_snapshot
 
+    expected_amount = payment_snapshot.amount
+    expected_currency = payment_snapshot.currency
+
     if not transaction_id.isdigit():
         raise HTTPException(status_code=400, detail="Invalid transaction identifier")
 
@@ -173,8 +176,8 @@ async def verify_and_update_payment(
         verified.get("status") != "successful"
         or verified_tx_ref != tx_ref
         or verified_id != transaction_id
-        or verified_currency != payment_snapshot.currency
-        or verified_amount != payment_snapshot.amount
+        or verified_currency != expected_currency
+        or verified_amount != expected_amount
     ):
         raise HTTPException(
             status_code=400,
