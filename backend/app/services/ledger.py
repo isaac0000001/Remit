@@ -3,7 +3,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -292,29 +292,33 @@ class LedgerService:
                 detail="Ledger account not found",
             )
 
-        entries_result = await db.execute(
-            select(LedgerEntry).where(
-                LedgerEntry.ledger_account_id == account.id
+        balance_expression = func.coalesce(
+            func.sum(
+                case(
+                    (
+                        LedgerEntry.direction == EntryDirection.CREDIT,
+                        LedgerEntry.amount,
+                    ),
+                    else_=-LedgerEntry.amount,
+                )
+            ),
+            Decimal("0"),
+        )
+
+        balance_result = await db.execute(
+            select(balance_expression)
+            .select_from(LedgerEntry)
+            .join(
+                LedgerTransaction,
+                LedgerTransaction.id == LedgerEntry.ledger_transaction_id,
+            )
+            .where(
+                LedgerEntry.ledger_account_id == account.id,
+                LedgerTransaction.status == LedgerStatus.POSTED,
             )
         )
 
-        balance = Decimal(0)
-
-        for entry in entries_result.scalars().all():
-
-            transaction_result = await db.execute(
-                select(LedgerTransaction).where(
-                    LedgerTransaction.id == entry.ledger_transaction_id,
-                    LedgerTransaction.status == LedgerStatus.POSTED,
-                )
-            )
-
-            if transaction_result.scalar_one_or_none():
-
-                if entry.direction == EntryDirection.CREDIT:
-                    balance += entry.amount
-                else:
-                    balance -= entry.amount
+        balance = balance_result.scalar_one()
 
         return {
             "wallet_id": str(wallet.id),
