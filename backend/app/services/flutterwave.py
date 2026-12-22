@@ -4,8 +4,8 @@ import httpx
 
 from app.config import settings
 
-class FlutterwaveError(Exception):
 
+class FlutterwaveError(Exception):
     pass
 
 
