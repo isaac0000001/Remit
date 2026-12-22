@@ -1,6 +1,5 @@
 import hmac
 import uuid
-
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
