@@ -168,6 +168,8 @@ async def test_ledger_posting_is_balanced_and_idempotent_after_auth_query(db_ses
 
 @pytest.mark.anyio
 async def test_ledger_rejects_unbalanced_transaction(db_session):
+    from fastapi import HTTPException
+
     debit_account = LedgerAccount(
         account_code=f"TEST:DEBIT:{uuid.uuid4().hex}",
         account_type=AccountType.PAYMENT_CLEARING,
@@ -183,7 +185,7 @@ async def test_ledger_rejects_unbalanced_transaction(db_session):
     db_session.add_all([debit_account, credit_account])
     await db_session.commit()
 
-    with pytest.raises(Exception) as error:
+    with pytest.raises(HTTPException) as error:
         await LedgerService.post_transaction(
             db_session,
             f"TEST:{uuid.uuid4().hex}",
@@ -286,7 +288,7 @@ async def test_verified_flutterwave_payment_credits_wallet_once(
 
     count_result = await db_session.execute(
         select(func.count()).select_from(LedgerTransaction).where(
-            LedgerTransaction.reference == f"FLUTTERWAVE:{payment.tx_ref}"
+            LedgerTransaction.reference == f"FLUTTERWAVE:{tx_ref}"
         )
     )
     assert count_result.scalar_one() == 1
