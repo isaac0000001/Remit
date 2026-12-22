@@ -1,7 +1,7 @@
-import enum
-import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+import enum
+import uuid
 
 from sqlalchemy import (
     CheckConstraint,
@@ -16,8 +16,8 @@ from sqlalchemy.types import Uuid
 
 from app.models import Base
 
-
 def utc_now():
+
     return datetime.now(UTC)
 
 
