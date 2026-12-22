@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_customer
@@ -11,7 +12,7 @@ from app.ledger_schemas import (
     WalletCreate,
     WalletResponse,
 )
-from app.models import Customer
+from app.models import Customer, Wallet
 from app.services.ledger import LedgerService
 
 router = APIRouter(
@@ -62,9 +63,6 @@ async def list_wallets(
     customer: CurrentCustomer,
     db: DatabaseSession,
 ):
-    from sqlalchemy import select
-    from app.models import Wallet
-
     result = await db.execute(
         select(Wallet)
         .where(Wallet.customer_id == customer.id)
