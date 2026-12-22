@@ -98,3 +98,19 @@ button, a { cursor: pointer; }
   .form-grid, .wallet-actions { grid-template-columns: 1fr; }
   .transaction { align-items: flex-start; }
 }
+
+
+.auth-card { width: min(100%, 560px); margin: 28px auto; }
+.auth-card h2 { margin: 0 0 8px; }
+.auth-form { display: grid; gap: 10px; margin: 22px 0; }
+.auth-form label { font-weight: 600; font-size: 13px; }
+.auth-form input { width: 100%; border: 1px solid #d9dfe8; border-radius: 9px; padding: 12px 13px; background: #fff; color: #172033; font: inherit; }
+.auth-form input:focus { outline: 2px solid #a8c3ff; border-color: #4269bd; }
+.auth-form button:disabled { opacity: .65; cursor: wait; }
+.form-error { color: #a12626; background: #fff1f1; border-radius: 8px; padding: 10px 12px; }
+.empty-state { display: grid; justify-items: center; gap: 9px; padding: 32px 12px; text-align: center; }
+.wallet-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid #edf0f4; }
+.wallet-amount { font-size: 18px; }
+.text-button { border: 0; background: transparent; color: #315ca8; cursor: pointer; font: inherit; font-weight: 600; }
+.profile a { color: inherit; text-decoration: none; }
+@media (max-width: 640px) { .wallet-row { align-items: flex-start; flex-direction: column; } .auth-card { margin: 14px auto; } }
