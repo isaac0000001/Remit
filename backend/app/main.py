@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.admin import router as admin_router
+from app.api.beneficiaries import router as beneficiaries_router
 from app.api.auth import router as auth_router
 from app.api.compliance import router as compliance_router
 from app.api.ledger import router as ledger_router
@@ -355,6 +356,8 @@ async def system_status():
 app.include_router(auth_router)
 
 app.include_router(admin_router)
+
+app.include_router(beneficiaries_router)
 
 app.include_router(compliance_router)
 
