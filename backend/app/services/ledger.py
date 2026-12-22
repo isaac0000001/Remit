@@ -36,6 +36,12 @@ class LedgerService:
                 detail="Invalid currency",
             )
 
+        # Authentication may already have opened an implicit read transaction
+        # on this request's session. Finish it before starting the wallet
+        # creation transaction; otherwise AsyncSession.begin() raises.
+        if db.in_transaction():
+            await db.commit()
+
         async with db.begin():
 
             customer_result = await db.execute(
@@ -162,6 +168,12 @@ class LedgerService:
                         f"Unbalanced ledger transaction for {currency}"
                     ),
                 )
+
+        # The authenticated route may have an implicit transaction from its
+        # customer lookup. End it before this service starts its own atomic
+        # ledger posting transaction.
+        if db.in_transaction():
+            await db.commit()
 
         async with db.begin():
 
