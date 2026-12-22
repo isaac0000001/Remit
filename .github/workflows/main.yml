@@ -52,6 +52,9 @@ jobs:
           bandit -r app -ll
 
       - name: Check application imports
+        env:
+          APP_ENV: testing
+          SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
         run: |
           python -c "import app.main; print('Remit backend imports successfully')"
 
