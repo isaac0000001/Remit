@@ -15,7 +15,6 @@ from app.models import Customer
 from app.services.ledger import LedgerService
 
 router = APIRouter(
-router = APIRouter(
     prefix="/wallets",
     tags=["Wallets and Ledger"],
 )
