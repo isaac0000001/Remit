@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { clearToken, getToken } from "@/lib/api";
 import {
   ArrowLeftRight,
   Bell,
@@ -24,6 +26,16 @@ const navigation = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => { setSignedIn(Boolean(getToken())); }, [pathname]);
+
+  function signOut() {
+    clearToken();
+    setSignedIn(false);
+    router.push("/login");
+  }
 
   return (
     <div className="dashboard">
