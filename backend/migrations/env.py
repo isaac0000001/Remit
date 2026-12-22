@@ -8,6 +8,9 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.config import settings
 from app.models import Base
+# Import every model module so Alembic registers all tables in Base.metadata.
+from app.payment_models import Payment  # noqa: F401
+from app.compliance_models import KYCRecord  # noqa: F401
 
 
 config = context.config
@@ -23,9 +26,7 @@ def database_url() -> str:
     database = settings.DATABASE_URL
 
     if not database:
-        raise RuntimeError(
-            "DATABASE_URL is not configured"
-        )
+        raise RuntimeError("DATABASE_URL is not configured")
 
     if hasattr(database, "get_secret_value"):
         url = database.get_secret_value()
@@ -35,23 +36,12 @@ def database_url() -> str:
     url = url.strip()
 
     if url.startswith("postgres://"):
-        url = url.replace(
-            "postgres://",
-            "postgresql+asyncpg://",
-            1,
-        )
-
+        url = url.replace("postgres://", "postgresql+asyncpg://", 1)
     elif url.startswith("postgresql://"):
-        url = url.replace(
-            "postgresql://",
-            "postgresql+asyncpg://",
-            1,
-        )
+        url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
     if not url.startswith("postgresql+asyncpg://"):
-        raise RuntimeError(
-            "DATABASE_URL must use PostgreSQL with asyncpg"
-        )
+        raise RuntimeError("DATABASE_URL must use PostgreSQL with asyncpg")
 
     return url
 
@@ -81,11 +71,7 @@ def do_run_migrations(connection: Connection):
 
 
 async def run_migrations_online():
-
-    configuration = config.get_section(
-        config.config_ini_section
-    )
-
+    configuration = config.get_section(config.config_ini_section)
     configuration["sqlalchemy.url"] = database_url()
 
     connectable = async_engine_from_config(
@@ -96,10 +82,7 @@ async def run_migrations_online():
 
     try:
         async with connectable.connect() as connection:
-            await connection.run_sync(
-                do_run_migrations
-            )
-
+            await connection.run_sync(do_run_migrations)
     finally:
         await connectable.dispose()
 
