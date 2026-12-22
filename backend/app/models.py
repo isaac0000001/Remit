@@ -1,7 +1,7 @@
-import enum
-import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+import enum
+import uuid
 
 from sqlalchemy import (
     Boolean,
@@ -12,14 +12,13 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
-    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
-
 def utc_now():
+
     return datetime.now(UTC)
 
 
