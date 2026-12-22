@@ -1,6 +1,6 @@
+from datetime import UTC, date, datetime
 import enum
 import uuid
-from datetime import UTC, date, datetime
 
 from sqlalchemy import (
     Date,
@@ -16,8 +16,8 @@ from sqlalchemy.types import Uuid
 
 from app.models import Base
 
-
 def utc_now():
+
     return datetime.now(UTC)
 
 
