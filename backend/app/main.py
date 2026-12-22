@@ -15,6 +15,7 @@ from app.api.auth import router as auth_router
 from app.api.compliance import router as compliance_router
 from app.api.ledger import router as ledger_router
 from app.api.payments import router as payments_router
+from app.api.transfers import router as transfers_router
 from app.config import get_settings
 from app.database import (
     check_database_connection,
@@ -364,6 +365,8 @@ app.include_router(compliance_router)
 app.include_router(ledger_router)
 
 app.include_router(payments_router)
+
+app.include_router(transfers_router)
 
 
 # =========================================================
