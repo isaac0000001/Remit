@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import jwt
 from argon2.exceptions import (
     InvalidHashError,
     VerificationError,
 )
-import jwt
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 
