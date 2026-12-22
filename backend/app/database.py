@@ -1,5 +1,5 @@
-import logging
 from collections.abc import AsyncGenerator
+import logging
 
 from fastapi import HTTPException, status
 from pydantic import SecretStr
@@ -14,8 +14,8 @@ from sqlalchemy.ext.asyncio import (
 
 from app.config import settings
 
-
 logger = logging.getLogger(__name__)
+
 
 
 # =========================================================
