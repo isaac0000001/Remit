@@ -58,6 +58,15 @@ jobs:
         run: |
           python -c "import app.main; print('Remit backend imports successfully')"
 
+      - name: Validate database migrations
+        env:
+          APP_ENV: testing
+          SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
+          DATABASE_URL: "postgresql+asyncpg://ci:ci@localhost/remit"
+        run: |
+          alembic upgrade head --sql > /tmp/remit-migrations.sql
+          test -s /tmp/remit-migrations.sql
+
       - name: Run automated tests
         env:
           APP_ENV: testing
