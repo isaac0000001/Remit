@@ -1,6 +1,6 @@
+from decimal import Decimal, InvalidOperation
 import hmac
 import uuid
-from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -26,7 +26,7 @@ from app.payment_models import Payment, PaymentStatus
 from app.payment_schemas import PaymentCreate, PaymentResponse
 from app.services.flutterwave import FlutterwaveService
 
-
+router = APIRouter(prefix="/payments", tags=["Payments"])
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
