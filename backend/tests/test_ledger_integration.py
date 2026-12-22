@@ -354,3 +354,55 @@ async def test_flutterwave_amount_mismatch_does_not_credit_wallet(
         select(func.count()).select_from(LedgerTransaction)
     )
     assert ledger_count.scalar_one() == 0
+
+
+@pytest.mark.anyio
+async def test_wallet_balance_uses_posted_ledger_entries(db_session):
+    customer = await create_active_customer(db_session)
+    wallet = await LedgerService.create_customer_wallet(
+        db_session,
+        customer,
+        "EUR",
+    )
+
+    wallet_account_result = await db_session.execute(
+        select(LedgerAccount).where(LedgerAccount.wallet_id == wallet.id)
+    )
+    wallet_account = wallet_account_result.scalar_one()
+    clearing_account = LedgerAccount(
+        account_code=f"TEST:CLEARING:{uuid.uuid4().hex}",
+        account_type=AccountType.PAYMENT_CLEARING,
+        currency="EUR",
+        is_active=True,
+    )
+    db_session.add(clearing_account)
+    await db_session.commit()
+
+    await LedgerService.post_transaction(
+        db_session,
+        f"TEST:BALANCE:{uuid.uuid4().hex}",
+        [
+            {
+                "account_id": clearing_account.id,
+                "direction": "debit",
+                "amount": "18.75",
+                "currency": "EUR",
+            },
+            {
+                "account_id": wallet_account.id,
+                "direction": "credit",
+                "amount": "18.75",
+                "currency": "EUR",
+            },
+        ],
+    )
+
+    balance = await LedgerService.get_wallet_balance(
+        db_session,
+        customer.id,
+        wallet.id,
+    )
+
+    assert balance["balance"] == Decimal("18.75000000")
+    assert balance["currency"] == "EUR"
+    assert balance["status"] == "active"
