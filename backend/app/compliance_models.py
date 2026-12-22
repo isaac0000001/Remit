@@ -1,7 +1,6 @@
 import enum
 import uuid
-
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from sqlalchemy import (
     Date,
@@ -19,7 +18,7 @@ from app.models import Base
 
 
 def utc_now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class KYCStatus(str, enum.Enum):
