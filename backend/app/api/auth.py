@@ -32,7 +32,7 @@ from app.security import (
     verify_password,
 )
 
-
+logger = logging.getLogger(__name__)
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
