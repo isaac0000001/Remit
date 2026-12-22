@@ -55,6 +55,32 @@ async def create_wallet(
 
 
 @router.get(
+    "/",
+    response_model=list[WalletResponse],
+)
+async def list_wallets(
+    customer: CurrentCustomer,
+    db: DatabaseSession,
+):
+    from sqlalchemy import select
+    from app.models import Wallet
+
+    result = await db.execute(
+        select(Wallet)
+        .where(Wallet.customer_id == customer.id)
+        .order_by(Wallet.currency.asc())
+    )
+    return [
+        WalletResponse(
+            wallet_id=wallet.id,
+            currency=wallet.currency,
+            status=wallet.status.value,
+        )
+        for wallet in result.scalars().all()
+    ]
+
+
+@router.get(
     "/{wallet_id}/balance",
     response_model=WalletBalanceResponse,
 )
