@@ -6,10 +6,10 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.config import settings
-from app.models import Base
 # Import every model module so Alembic registers all tables in Base.metadata.
 from app.compliance_models import KYCRecord  # noqa: F401
+from app.config import settings
+from app.models import Base
 from app.payment_models import Payment  # noqa: F401
 
 
