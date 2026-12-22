@@ -1,4 +1,4 @@
-"""Add administrator accounts and immutable audit event records.
+"""Add administrator accounts and administrator audit event records.
 
 Revision ID: 20261222_0002
 Revises: 20261222_0001
