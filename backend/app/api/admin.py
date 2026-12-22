@@ -3,18 +3,18 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
 from jwt.exceptions import InvalidTokenError
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.compliance_models import AMLStatus, KYCRecord, KYCStatus
-from app.database import get_db
 from app.admin_models import AdminAuditEvent, AdminUser
-from app.models import Customer, CustomerStatus
+from app.compliance_models import AMLStatus, KYCRecord, KYCStatus
 from app.config import settings
+from app.database import get_db
+from app.models import Customer, CustomerStatus
 from app.security import create_access_token, decode_access_token, verify_password
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
