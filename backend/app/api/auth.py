@@ -1,5 +1,5 @@
 import logging
-from typing import Annotated, Optional
+from typing import Annotated
 
 from fastapi import (
     APIRouter,
@@ -55,7 +55,7 @@ DatabaseSession = Annotated[
 ]
 
 BearerCredentials = Annotated[
-    Optional[HTTPAuthorizationCredentials],
+    HTTPAuthorizationCredentials | None,
     Depends(bearer_scheme),
 ]
 
