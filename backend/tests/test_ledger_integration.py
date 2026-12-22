@@ -224,12 +224,14 @@ async def test_verified_flutterwave_payment_credits_wallet_once(
     )
     db_session.add(payment)
     await db_session.commit()
+    payment_id = payment.id
+    tx_ref = payment.tx_ref
 
     class FakeFlutterwaveService:
         async def verify_payment(self, transaction_id):
             return {
                 "id": transaction_id,
-                "tx_ref": payment.tx_ref,
+                "tx_ref": tx_ref,
                 "status": "successful",
                 "amount": "42.50",
                 "currency": "EUR",
@@ -243,7 +245,7 @@ async def test_verified_flutterwave_payment_credits_wallet_once(
 
     settled = await payments_api.verify_and_update_payment(
         "987654321",
-        payment.tx_ref,
+        tx_ref,
         db_session,
     )
 
@@ -252,7 +254,7 @@ async def test_verified_flutterwave_payment_credits_wallet_once(
 
     ledger_result = await db_session.execute(
         select(LedgerTransaction).where(
-            LedgerTransaction.reference == f"FLUTTERWAVE:{payment.tx_ref}"
+            LedgerTransaction.reference == f"FLUTTERWAVE:{tx_ref}"
         )
     )
     ledger_transaction = ledger_result.scalar_one()
@@ -277,7 +279,7 @@ async def test_verified_flutterwave_payment_credits_wallet_once(
     # A repeated provider notification must not create a second credit.
     repeated = await payments_api.verify_and_update_payment(
         "987654321",
-        payment.tx_ref,
+        tx_ref,
         db_session,
     )
     assert repeated.id == settled.id
@@ -310,12 +312,14 @@ async def test_flutterwave_amount_mismatch_does_not_credit_wallet(
     )
     db_session.add(payment)
     await db_session.commit()
+    payment_id = payment.id
+    tx_ref = payment.tx_ref
 
     class FakeFlutterwaveService:
         async def verify_payment(self, transaction_id):
             return {
                 "id": transaction_id,
-                "tx_ref": payment.tx_ref,
+                "tx_ref": tx_ref,
                 "status": "successful",
                 "amount": "4.25",
                 "currency": "EUR",
@@ -330,7 +334,7 @@ async def test_flutterwave_amount_mismatch_does_not_credit_wallet(
     with pytest.raises(HTTPException) as error:
         await payments_api.verify_and_update_payment(
             "123456789",
-            payment.tx_ref,
+            tx_ref,
             db_session,
         )
 
@@ -338,7 +342,7 @@ async def test_flutterwave_amount_mismatch_does_not_credit_wallet(
 
     await db_session.rollback()
     payment_result = await db_session.execute(
-        select(Payment).where(Payment.id == payment.id)
+        select(Payment).where(Payment.id == payment_id)
     )
     assert payment_result.scalar_one().status == PaymentStatus.PENDING
 
