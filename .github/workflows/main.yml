@@ -22,6 +22,21 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: remit_test
+          POSTGRES_USER: remit_test
+          POSTGRES_PASSWORD: remit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U remit_test -d remit_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
     defaults:
       run:
         working-directory: backend
@@ -72,5 +87,7 @@ jobs:
         env:
           APP_ENV: testing
           SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
+          DATABASE_URL: "postgresql+asyncpg://remit_test:remit_test@localhost:5432/remit_test"
+          TEST_DATABASE_URL: "postgresql+asyncpg://remit_test:remit_test@localhost:5432/remit_test"
         run: |
           python -m pytest tests -v
