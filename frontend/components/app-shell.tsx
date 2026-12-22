@@ -71,8 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="profile">
             <Bell size={21} />
-            <div className="avatar">R</div>
-            REMIT Customer
+            {signedIn ? <><span>Signed in</span><button className="text-button" type="button" onClick={signOut}>Sign out</button></> : <><Link href="/login">Sign in</Link><Link href="/register">Register</Link></>}
           </div>
         </header>
         {children}
