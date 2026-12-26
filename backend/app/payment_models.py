@@ -1,7 +1,6 @@
 import enum
 import uuid
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -19,7 +18,8 @@ from app.models import Base
 
 
 def utc_now():
-    return datetime.now(timezone.utc)
+
+    return datetime.now(UTC)
 
 
 class PaymentStatus(str, enum.Enum):

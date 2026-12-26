@@ -203,11 +203,13 @@ class Settings(BaseSettings):
                     "Localhost CORS origins are not permitted in production."
                 )
 
-            if self.FLW_LIVE_PAYMENTS_ENABLED:
-                if not self.FLW_SECRET_KEY or not self.FLW_SECRET_HASH:
-                    raise ValueError(
-                        "Flutterwave credentials are required when live payments are enabled."
-                    )
+            if (
+                self.FLW_LIVE_PAYMENTS_ENABLED
+                and (not self.FLW_SECRET_KEY or not self.FLW_SECRET_HASH)
+            ):
+                raise ValueError(
+                    "Flutterwave credentials are required when live payments are enabled."
+                )
 
         return self
 

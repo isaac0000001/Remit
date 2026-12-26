@@ -1,6 +1,6 @@
-import httpx
-
 from decimal import Decimal
+
+import httpx
 
 from app.config import settings
 

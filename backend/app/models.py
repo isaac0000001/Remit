@@ -1,7 +1,6 @@
 import enum
 import uuid
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -13,7 +12,6 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
-    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -21,7 +19,8 @@ from sqlalchemy.types import Uuid
 
 
 def utc_now():
-    return datetime.now(timezone.utc)
+
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -292,7 +291,7 @@ class RemittanceTransfer(Base):
 
     fee_amount: Mapped[Decimal] = mapped_column(
         Numeric(20, 8),
-        default=Decimal("0"),
+        default=Decimal(0),
         nullable=False,
     )
 

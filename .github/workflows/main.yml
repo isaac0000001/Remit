@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - production-hardening
 
   pull_request:
     branches:
@@ -20,6 +21,21 @@ jobs:
     name: Backend Tests and Security Checks
 
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: remit_test
+          POSTGRES_USER: remit_test
+          POSTGRES_PASSWORD: remit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U remit_test -d remit_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
 
     defaults:
       run:
@@ -52,13 +68,34 @@ jobs:
           bandit -r app -ll
 
       - name: Check application imports
+        env:
+          APP_ENV: testing
+          SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
         run: |
           python -c "import app.main; print('Remit backend imports successfully')"
 
-      - name: Run automated tests
+      - name: Validate database migrations
+        env:
+          APP_ENV: testing
+          SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
+          DATABASE_URL: "postgresql+asyncpg://ci:ci@localhost/remit"
         run: |
-          if [ -d tests ]; then
-            pytest tests -v
-          else
-            echo "No tests directory exists yet. Test execution skipped."
-          fi
+          alembic upgrade head --sql > /tmp/remit-migrations.sql
+          test -s /tmp/remit-migrations.sql
+
+      - name: Apply migrations to temporary PostgreSQL
+        env:
+          APP_ENV: testing
+          SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
+          DATABASE_URL: "postgresql+asyncpg://remit_test:remit_test@localhost:5432/remit_test"
+        run: |
+          alembic upgrade head
+
+      - name: Run automated tests
+        env:
+          APP_ENV: testing
+          SECRET_KEY: "ci-only-secret-key-not-used-for-real-customers-123456789"
+          DATABASE_URL: "postgresql+asyncpg://remit_test:remit_test@localhost:5432/remit_test"
+          TEST_DATABASE_URL: "postgresql+asyncpg://remit_test:remit_test@localhost:5432/remit_test"
+        run: |
+          python -m pytest tests -v
