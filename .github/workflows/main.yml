@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - production-hardening
+      - safety/payment-kill-switch
 
   pull_request:
     branches:
       - main
+      - production-hardening
 
   workflow_dispatch:
 
