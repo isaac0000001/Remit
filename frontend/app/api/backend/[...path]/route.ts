@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { getBackendBaseUrl, hasSameOrigin, jsonError } from "@/lib/server-api";
+import { getBackendBaseUrl, hasSameOrigin, jsonError, sessionCookieOptions } from "@/lib/server-api";
 
 export const runtime = "nodejs";
 
@@ -81,10 +81,14 @@ async function proxy(request: NextRequest, context: RouteContext) {
       return jsonError("The API returned an unexpected redirect.", 502);
     }
 
-    return new NextResponse(
+    const response = new NextResponse(
       upstream.status === 204 || upstream.status === 304 ? null : upstream.body,
       { status: upstream.status, headers: responseHeaders },
     );
+    if (upstream.status === 401 || upstream.status === 403) {
+      response.cookies.set("remit_session", "", sessionCookieOptions(0));
+    }
+    return response;
   } catch {
     return jsonError("The Remit API is temporarily unavailable.", 502);
   }
