@@ -35,7 +35,9 @@ async def create_checkout(
     customer: Customer = Depends(get_current_customer),
     db: AsyncSession = Depends(get_db),
 ):
-    if settings.APP_ENV == "production" and not settings.FLW_LIVE_PAYMENTS_ENABLED:
+    # Fail closed in every environment. Preview/staging must never create
+    # provider checkout sessions unless the explicit payment switch is enabled.
+    if not settings.FLW_LIVE_PAYMENTS_ENABLED:
         raise HTTPException(
             status_code=503,
             detail="Live payment collection is not enabled",
