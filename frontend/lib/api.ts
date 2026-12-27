@@ -72,3 +72,16 @@ export async function apiRequest<T>(
   }
   return payload as T;
 }
+
+export async function hasSession(): Promise<boolean> {
+  try {
+    const response = await fetch("/api/session/me", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
