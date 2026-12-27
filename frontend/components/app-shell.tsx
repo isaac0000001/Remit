@@ -57,6 +57,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         credentials: "same-origin",
         cache: "no-store",
       });
+    } catch {
+      // Clear the local UI state even if the API is temporarily unreachable.
     } finally {
       setSignedIn(false);
       router.replace("/login");
