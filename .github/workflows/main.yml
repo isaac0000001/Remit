@@ -9,6 +9,8 @@ on:
   pull_request:
     branches:
       - main
+      - production-hardening
+      - security/**
 
   workflow_dispatch:
 
@@ -99,3 +101,23 @@ jobs:
           TEST_DATABASE_URL: "postgresql+asyncpg://remit_test:remit_test@localhost:5432/remit_test"
         run: |
           python -m pytest tests -v
+
+  frontend-quality:
+    name: Frontend Build and Type Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Next.js application
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://api.example.invalid
+        run: npm run build
