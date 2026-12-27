@@ -29,6 +29,15 @@ from app.services.flutterwave import FlutterwaveService
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
+def require_payment_collection_enabled() -> None:
+    """Fail closed unless payment collection is explicitly enabled."""
+    if not settings.FLW_LIVE_PAYMENTS_ENABLED:
+        raise HTTPException(
+            status_code=503,
+            detail="Payment collection is not enabled",
+        )
+
+
 @router.post("/checkout", response_model=PaymentResponse)
 async def create_checkout(
     data: PaymentCreate,
