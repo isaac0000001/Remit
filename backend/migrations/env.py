@@ -23,7 +23,8 @@ target_metadata = Base.metadata
 
 
 def database_url() -> str:
-    database = settings.DATABASE_URL
+    # Runtime traffic uses the pooled URL; Alembic must use the direct URL.
+    database = settings.DATABASE_URL_UNPOOLED or settings.DATABASE_URL
     if not database:
         raise RuntimeError("DATABASE_URL is not configured")
     url = database.get_secret_value() if hasattr(database, "get_secret_value") else str(database)
