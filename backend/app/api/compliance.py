@@ -17,7 +17,6 @@ from app.compliance_schemas import (
 from app.database import get_db
 from app.models import Customer
 
-
 router = APIRouter(
     prefix="/compliance",
     tags=["Compliance"],
