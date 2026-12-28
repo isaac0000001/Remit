@@ -120,3 +120,27 @@ def test_initial_database_migration_exists():
         "kyc_records",
     ):
         assert f'"{table}"' in source
+
+
+@pytest.mark.parametrize("app_env", ["development", "testing", "staging", "production"])
+def test_checkout_is_disabled_in_every_environment_when_switch_is_off(monkeypatch, app_env):
+    from fastapi import HTTPException
+
+    from app.api.payments import require_payment_collection_enabled
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "APP_ENV", app_env)
+    monkeypatch.setattr(settings, "FLW_LIVE_PAYMENTS_ENABLED", False)
+
+    with pytest.raises(HTTPException) as exc:
+        require_payment_collection_enabled()
+
+    assert exc.value.status_code == 503
+
+
+def test_checkout_can_only_pass_guard_when_explicit_switch_is_on(monkeypatch):
+    from app.api.payments import require_payment_collection_enabled
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "FLW_LIVE_PAYMENTS_ENABLED", True)
+    require_payment_collection_enabled()
