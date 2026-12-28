@@ -29,17 +29,22 @@ from app.services.flutterwave import FlutterwaveService
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
+def require_payment_collection_enabled() -> None:
+    """Fail closed unless payment collection is explicitly enabled."""
+    if not settings.FLW_LIVE_PAYMENTS_ENABLED:
+        raise HTTPException(
+            status_code=503,
+            detail="Payment collection is not enabled",
+        )
+
+
 @router.post("/checkout", response_model=PaymentResponse)
 async def create_checkout(
     data: PaymentCreate,
     customer: Customer = Depends(get_current_customer),
     db: AsyncSession = Depends(get_db),
 ):
-    if settings.APP_ENV == "production" and not settings.FLW_LIVE_PAYMENTS_ENABLED:
-        raise HTTPException(
-            status_code=503,
-            detail="Live payment collection is not enabled",
-        )
+    require_payment_collection_enabled()
 
     if customer.status.value != "active":
         raise HTTPException(status_code=403, detail="Customer account is not active")
