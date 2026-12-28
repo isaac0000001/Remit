@@ -1,5 +1,3 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "");
-
 export type Customer = {
   id: string;
   first_name: string;
@@ -30,50 +28,60 @@ export type Transfer = {
   created_at: string;
 };
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.sessionStorage.getItem("remit_access_token");
-}
-
-export function saveToken(token: string): void {
-  window.sessionStorage.setItem("remit_access_token", token);
-}
-
-export function clearToken(): void {
-  if (typeof window !== "undefined") {
-    window.sessionStorage.removeItem("remit_access_token");
-  }
-}
-
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
   authenticated = true,
 ): Promise<T> {
-  if (!API_BASE_URL) {
-    throw new Error("The API address has not been configured. Set NEXT_PUBLIC_API_BASE_URL in the frontend hosting settings.");
+  let endpoint: string;
+
+  if (!authenticated && path === "/auth/login") {
+    endpoint = "/api/session/login";
+  } else if (!authenticated && path === "/auth/register") {
+    endpoint = "/api/session/register";
+  } else if (!authenticated) {
+    throw new Error("This public API operation is not permitted.");
+  } else {
+    if (!path.startsWith("/") || path.startsWith("//")) {
+      throw new Error("Invalid API path.");
+    }
+    endpoint = `/api/backend${path}`;
   }
 
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
-  if (options.body) headers.set("Content-Type", "application/json");
-  if (authenticated) {
-    const token = getToken();
-    if (!token) throw new Error("Please sign in to continue.");
-    headers.set("Authorization", `Bearer ${token}`);
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(endpoint, {
     ...options,
     headers,
+    credentials: "same-origin",
     cache: "no-store",
   });
 
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = payload?.detail ?? payload?.error?.message;
-    if (response.status === 401 && authenticated) clearToken();
-    throw new Error(typeof detail === "string" ? detail : "The request could not be completed.");
+    throw new Error(
+      typeof detail === "string"
+        ? detail
+        : "The request could not be completed.",
+    );
   }
   return payload as T;
+}
+
+export async function hasSession(): Promise<boolean> {
+  try {
+    const response = await fetch("/api/session/me", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }

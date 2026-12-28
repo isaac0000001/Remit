@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { clearToken, getToken } from "@/lib/api";
 import {
   ArrowLeftRight,
   Bell,
@@ -29,12 +28,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [signedIn, setSignedIn] = useState(false);
 
-  useEffect(() => { setSignedIn(Boolean(getToken())); }, [pathname]);
+  useEffect(() => {
+    let active = true;
+    if (pathname === "/login" || pathname === "/register") {
+      setSignedIn(false);
+      return () => { active = false; };
+    }
 
-  function signOut() {
-    clearToken();
-    setSignedIn(false);
-    router.push("/login");
+    fetch("/api/session/me", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then((response) => {
+        if (active) setSignedIn(response.ok);
+      })
+      .catch(() => {
+        if (active) setSignedIn(false);
+      });
+
+    return () => { active = false; };
+  }, [pathname]);
+
+  async function signOut() {
+    try {
+      await fetch("/api/session/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+    } catch {
+      // Clear the local UI state even if the API is temporarily unreachable.
+    } finally {
+      setSignedIn(false);
+      router.replace("/login");
+      router.refresh();
+    }
   }
 
   return (

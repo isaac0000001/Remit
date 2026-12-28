@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, Send, Wallet as WalletIcon } from "lucide-react";
-import { apiRequest, getToken, type Customer, type Wallet } from "@/lib/api";
+import { apiRequest, hasSession, type Customer, type Wallet } from "@/lib/api";
 
 export default function HomePage() {
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -14,7 +14,7 @@ export default function HomePage() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!getToken()) {
+      if (!(await hasSession())) {
         setMessage("Sign in to view your personal REMIT account information.");
         setLoading(false);
         return;

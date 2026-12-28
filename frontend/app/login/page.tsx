@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiRequest, saveToken } from "@/lib/api";
-
-type LoginResult = { access_token: string; token_type: string; expires_in: number };
+import { apiRequest } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,11 +17,10 @@ export default function LoginPage() {
     setError("");
     setBusy(true);
     try {
-      const result = await apiRequest<LoginResult>("/auth/login", {
+      await apiRequest<{ success: boolean }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       }, false);
-      saveToken(result.access_token);
       router.push("/");
       router.refresh();
     } catch (err) {
@@ -45,6 +42,6 @@ export default function LoginPage() {
       <button className="send-button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
     </form>
     <p className="muted">New to REMIT? <Link href="/register">Create an account</Link></p>
-    <p className="demo-notice">Your access token is kept in this browser tab only. A secure HttpOnly-cookie session should replace this temporary integration before production.</p>
+    <p className="demo-notice">Your session is stored in a Secure, HttpOnly cookie and is not accessible to browser JavaScript.</p>
   </section>;
 }

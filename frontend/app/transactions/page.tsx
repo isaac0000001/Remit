@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { apiRequest, getToken, type Transfer } from "@/lib/api";
+import { apiRequest, hasSession, type Transfer } from "@/lib/api";
 
 export default function TransactionsPage() {
   const [items, setItems] = useState<Transfer[]>([]);
@@ -13,7 +13,7 @@ export default function TransactionsPage() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!getToken()) {
+      if (!(await hasSession())) {
         setError("Sign in to view your transaction history.");
         setLoading(false);
         return;

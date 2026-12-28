@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Plus, Send, Wallet as WalletIcon } from "lucide-react";
-import { apiRequest, clearToken, getToken, type Wallet } from "@/lib/api";
+import { apiRequest, hasSession, type Wallet } from "@/lib/api";
 
 export default function WalletPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
@@ -13,7 +13,7 @@ export default function WalletPage() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!getToken()) {
+      if (!(await hasSession())) {
         setError("Sign in to view your wallets.");
         setLoading(false);
         return;
@@ -32,7 +32,6 @@ export default function WalletPage() {
       } catch (err) {
         if (active) {
           setError(err instanceof Error ? err.message : "Could not load wallets.");
-          if (!getToken()) clearToken();
         }
       } finally {
         if (active) setLoading(false);
