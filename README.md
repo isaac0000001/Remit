@@ -79,7 +79,7 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env  # create this file from the documented variables if it is not present
+cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
