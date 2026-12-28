@@ -8,6 +8,8 @@ Remit is being developed as a multi-currency remittance platform with customer w
 
 ## Product direction
 
+Remit's primary corridor strategy is international senders in the **United Kingdom, United States, Canada, United Arab Emirates and Europe** sending to **Nigeria first, followed by other approved African receiving markets**. European countries and African destinations must be onboarded country by country; "Europe" and "Africa" are not single regulatory or payment jurisdictions. See [International Corridor Strategy](docs/INTERNATIONAL_CORRIDOR_STRATEGY.md).
+
 The platform is designed to support a controlled, corridor-by-corridor rollout. Planned payment capabilities include:
 
 - **Bank cards:** provider-hosted or tokenised card payments. Remit must never collect or store raw card numbers, CVV/CVC or magnetic-stripe data.
@@ -158,4 +160,4 @@ cd ../frontend && npm run build
 6. Complete sandbox end-to-end, concurrency, load, security, backup/restore and disaster-recovery tests.
 7. Obtain legal, regulatory, provider and operational approval for each supported corridor before any live-money pilot.
 
-See [Enterprise Delivery Plan](docs/ENTERPRISE_DELIVERY_PLAN.md) and [Production Readiness Audit](docs/PRODUCTION_READINESS_AUDIT.md) for the detailed engineering backlog and release gates.
+See [International Corridor Strategy](docs/INTERNATIONAL_CORRIDOR_STRATEGY.md), [Enterprise Delivery Plan](docs/ENTERPRISE_DELIVERY_PLAN.md) and [Production Readiness Audit](docs/PRODUCTION_READINESS_AUDIT.md) for the detailed engineering backlog and release gates.
