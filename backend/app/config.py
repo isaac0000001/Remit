@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # =====================================================
 
     DATABASE_URL: SecretStr | None = None
+    # Direct (unpooled) connection for Alembic and database maintenance.
+    DATABASE_URL_UNPOOLED: SecretStr | None = None
     REDIS_URL: SecretStr | None = None
 
     # =====================================================
