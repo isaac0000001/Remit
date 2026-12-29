@@ -209,3 +209,28 @@ Acceptance: monitoring, support runbooks, escalation ownership, retention policy
 - Do not expose suspicious activity reports or restricted compliance reasoning to customers or ordinary support staff.
 - Do not let CRM status changes alter wallet balances or mark transfers paid.
 - Launch the CRM in read-only/synthetic-data mode first, then enable controlled workflows after security review.
+
+
+## First administrator portal implementation (December 2026)
+
+The feature branch now includes an initial web-based operations workspace at `/admin`:
+
+- Dedicated administrator sign-in, profile lookup and sign-out routes.
+- Separate `remit_admin_session` HttpOnly cookie; the customer session cookie is not reused.
+- Same-origin checks on administrator login, logout and state-changing proxy requests.
+- Same-origin server proxy attaches the administrator bearer token; the browser does not read or persist the token.
+- Customer directory with local filtering, role-gated Customer 360, recent transfer and support history.
+- Support-case queue and basic operational counts.
+- Navigation entry from the main application shell.
+
+The interface consumes the existing admin CRM API; it does not create an alternate source of customer or ledger data. It deliberately does not provide financial controls, transfer initiation, KYC approval, customer status changes or staff provisioning. Those functions require separately designed permissions, maker-checker controls and dedicated tests.
+
+### Current limitations and next work
+
+- The UI is an initial internal portal, not a complete operations suite.
+- Server-side permissions remain authoritative. The portal may display an access error when an administrator lacks the CRM role; hiding a link is not treated as security.
+- Search filtering currently applies to the first bounded customer page returned by the API; server-side search and cursor pagination should be added before large-scale use.
+- Customer 360 currently includes basic profile, transfer and support-case data. A complete activity timeline, privacy-safe communications, masked beneficiary details, ledger-derived balances and controlled document access remain future work.
+- Support case creation/editing, assignment work queues, SLA timers, communications, team management, MFA and tamper-evident audit retention are not yet implemented in the portal.
+- The browser session uses an HttpOnly, same-site cookie scoped to `/api`; deployment must use HTTPS. Administrator MFA, rate limiting, session revocation and security monitoring remain launch requirements.
+- No live transfer, payout or payment route is enabled by this work.
