@@ -7,6 +7,7 @@ type Admin = { id: string; email: string; role: string };
 type Customer = { id: string; first_name: string; last_name: string; email: string; phone_last4?: string | null; country: string; status: string; email_verified: boolean; created_at: string };
 type CaseItem = { id: string; reference: string; customer_id: string; subject: string; category: string; status: string; priority: string; assigned_admin_id?: string | null; created_at: string; updated_at: string };
 type Customer360 = { customer: Customer; cases: CaseItem[]; transfers: Array<{ id: string; source_amount: string; source_currency: string; destination_amount: string; destination_currency: string; status: string; created_at: string }>; compliance?: { kyc_status: string; aml_status: string } | null };
+type CaseDetail = CaseItem & { description: string; resolution_code?: string | null; events: Array<{ event_type: string; details: string; created_at: string }>; notes: Array<{ visibility: string; body: string; created_at: string }> };
 
 async function adminRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/admin/${path.replace(/^\/+/, "")}`, {
@@ -25,6 +26,13 @@ export default function AdminPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [selected, setSelected] = useState<Customer360 | null>(null);
+  const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
+  const [caseCustomerId, setCaseCustomerId] = useState("");
+  const [caseSubject, setCaseSubject] = useState("");
+  const [caseCategory, setCaseCategory] = useState("general");
+  const [caseDescription, setCaseDescription] = useState("");
+  const [casePriority, setCasePriority] = useState("normal");
+  const [noteBody, setNoteBody] = useState("");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,6 +81,40 @@ export default function AdminPage() {
     setAdmin(null); setCustomers([]); setCases([]); setSelected(null);
   }
 
+  async function openCase(id: string) {
+    setError("");
+    try { setCaseDetail(await adminRequest<CaseDetail>(`crm/cases/${id}`)); }
+    catch (err) { setError(err instanceof Error ? err.message : "Unable to open case."); }
+  }
+
+  async function createCase(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      await adminRequest<CaseItem>("crm/cases", { method: "POST", body: JSON.stringify({ customer_id: caseCustomerId, category: caseCategory, subject: caseSubject, description: caseDescription, priority: casePriority }) });
+      setCaseSubject(""); setCaseDescription(""); setCaseCustomerId("");
+      setNotice("Support case created."); await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to create support case."); }
+    finally { setBusy(false); }
+  }
+
+  async function updateCaseStatus(status: string) {
+    if (!caseDetail) return; setBusy(true); setError("");
+    try {
+      const updated = await adminRequest<CaseDetail>(`crm/cases/${caseDetail.id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+      setCaseDetail({ ...caseDetail, ...updated }); setNotice("Case status updated."); await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to update case status."); }
+    finally { setBusy(false); }
+  }
+
+  async function addCaseNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!caseDetail) return; setBusy(true); setError("");
+    try {
+      await adminRequest(`crm/cases/${caseDetail.id}/notes`, { method: "POST", body: JSON.stringify({ visibility: "customer", body: noteBody }) });
+      setNoteBody(""); await openCase(caseDetail.id); setNotice("Customer-visible note added.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to add note."); }
+    finally { setBusy(false); }
+  }
+
   async function openCustomer(id: string) {
     setError(""); setSelected(null);
     try { setSelected(await adminRequest<Customer360>(`crm/customers/${id}/360`)); }
@@ -118,11 +160,21 @@ export default function AdminPage() {
     </section>
     <section className="card admin-panel">
       <div className="admin-panel-title"><div><h3>Support case queue</h3><p className="muted">Operational visibility; no wallet or transfer mutations are available here.</p></div><span className="admin-count">{cases.length} cases</span></div>
-      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Reference</th><th>Subject</th><th>Priority</th><th>Status</th><th>Last updated</th></tr></thead><tbody>
-        {cases.map((c) => <tr key={c.id}><td><strong>{c.reference}</strong></td><td>{c.subject}</td><td><span className={`admin-pill priority-${c.priority}`}>{c.priority}</span></td><td>{c.status.replaceAll("_", " ")}</td><td>{new Date(c.updated_at).toLocaleDateString()}</td></tr>)}
-        {cases.length === 0 && <tr><td colSpan={5} className="admin-empty">No support cases have been recorded.</td></tr>}
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Reference</th><th>Subject</th><th>Priority</th><th>Status</th><th>Last updated</th><th></th></tr></thead><tbody>
+        {cases.map((c) => <tr key={c.id}><td><strong>{c.reference}</strong></td><td>{c.subject}</td><td><span className={`admin-pill priority-${c.priority}`}>{c.priority}</span></td><td>{c.status.replaceAll("_", " ")}</td><td>{new Date(c.updated_at).toLocaleDateString()}</td><td><button className="admin-link" onClick={() => void openCase(c.id)}>Open <ArrowRight size={14} /></button></td></tr>)}
+        {cases.length === 0 && <tr><td colSpan={6} className="admin-empty">No support cases have been recorded.</td></tr>}
       </tbody></table></div>
     </section>
+    {caseDetail && <section className="card admin-panel">
+      <div className="admin-panel-title"><div><h3>{caseDetail.reference} · {caseDetail.subject}</h3><p className="muted">{caseDetail.category} · {caseDetail.priority} priority</p></div><button className="admin-link" onClick={() => setCaseDetail(null)}>Close case</button></div>
+      <p>{caseDetail.description}</p>
+      <div className="admin-case-actions"><label>Update status<select value={caseDetail.status} disabled={busy} onChange={(e) => void updateCaseStatus(e.target.value)}>{["new","triaged","assigned","in_progress","waiting_for_customer","waiting_for_partner","escalated","resolved","closed"].map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}</select></label></div>
+      <h4 className="admin-subheading">Case activity</h4>
+      {caseDetail.events.map((event, i) => <div className="admin-list-row" key={`${event.event_type}-${event.created_at}-${i}`}><span>{event.event_type.replaceAll(".", " ")}</span><span>{new Date(event.created_at).toLocaleString()}</span></div>)}
+      <h4 className="admin-subheading">Customer-visible notes</h4>
+      {caseDetail.notes.map((note, i) => <div className="admin-note" key={`${note.created_at}-${i}`}><p>{note.body}</p><small>{new Date(note.created_at).toLocaleString()}</small></div>)}
+      <form className="admin-note-form" onSubmit={addCaseNote}><label htmlFor="case-note">Add customer-visible note</label><textarea id="case-note" required minLength={1} maxLength={5000} rows={3} value={noteBody} onChange={(e) => setNoteBody(e.target.value)} /><button className="btn btn-primary" disabled={busy}>Add note</button></form>
+    </section>}
     {selected && <section className="card admin-panel">
       <div className="admin-panel-title"><div><h3>Customer 360°</h3><p className="muted">{selected.customer.first_name} {selected.customer.last_name} · {selected.customer.email}</p></div><button className="admin-link" onClick={() => setSelected(null)}>Close profile</button></div>
       <div className="admin-profile-grid"><div><span>Account status</span><strong>{selected.customer.status}</strong></div><div><span>Country</span><strong>{selected.customer.country}</strong></div><div><span>Email verified</span><strong>{selected.customer.email_verified ? "Yes" : "No"}</strong></div><div><span>Phone ending</span><strong>{selected.customer.phone_last4 ? `•••• ${selected.customer.phone_last4}` : "Not available"}</strong></div>
