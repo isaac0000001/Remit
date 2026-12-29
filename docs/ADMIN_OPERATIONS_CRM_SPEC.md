@@ -253,3 +253,17 @@ The administrator cookie is separate from the customer `remit_session` cookie. B
 This is an initial operational portal, not a completed enterprise administration suite. Before production use, implement and test MFA, administrator login throttling and lockout, explicit staff provisioning/deactivation, role assignment and periodic access reviews, per-role field minimisation, support case creation/assignment/notes UI, SLA policies and escalation jobs, secure customer communication workflows, immutable/tamper-evident audit retention, alerting, and browser-level end-to-end tests. Do not provision new staff or expose the portal publicly until these controls are implemented and reviewed.
 
 CI validates code quality and a clean temporary PostgreSQL migration; it does not prove that the production database exists, has been backed up, or has been migrated. The CRM remains isolated from all wallet, ledger, payment and payout mutation paths.
+
+
+### Support-agent least-privilege controls
+
+The initial support-agent access policy is enforced by backend APIs, not just the frontend:
+
+- Support agents must search for a customer; their directory search returns a reduced identity payload and is capped at ten results.
+- A support agent can open a customer profile only when they have an assigned case for that customer.
+- Support agents see only cases assigned to their administrator account and only the transfer records linked to those assigned cases.
+- New cases created by support agents are automatically assigned to the creating agent.
+- Support agents may update case status and add customer-visible notes; changing priority, assignment, resolution metadata or creating internal notes requires a manager role.
+- Attempts to read another agent's case return a not-found response to avoid disclosing case existence.
+
+These controls are a first least-privilege baseline. They do not replace MFA, login throttling, staff lifecycle management, formal privacy review or production monitoring.
