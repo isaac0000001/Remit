@@ -157,6 +157,10 @@ All endpoints require authenticated staff identity and server-side permission ch
 
 Use cursor pagination, filters with allowlists, rate limits, structured error responses and request IDs. Return masked fields according to role. Never accept a customer_id or staff role from the client as proof of access.
 
+## Initial implementation status (2026-12-29)
+
+The first support CRM backend slice is now present on the feature branch: support-case, event and note models; a migration; customer directory and Customer 360 read endpoints; case creation/list/detail/update endpoints; and role-gated notes/assignment. This is an initial backend slice only. It has not yet passed CI or been deployed. The admin frontend, MFA, SLA automation, customer communications provider, attachment handling, advanced permission registry and immutable audit infrastructure remain outstanding.
+
 ## Delivery phases and acceptance gates
 
 ### Phase A — secure foundations
