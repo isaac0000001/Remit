@@ -171,3 +171,17 @@ button, a { cursor: pointer; }
   .admin-login { margin: 12px auto; padding: 22px; }
   .admin-list-row { align-items: flex-start; flex-direction: column; }
 }
+
+.admin-case-form { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; margin-top: 14px; }
+.admin-case-form label, .admin-case-actions label, .admin-note-form label { display: grid; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.admin-case-form input, .admin-case-form select, .admin-case-form textarea, .admin-case-actions select, .admin-note-form textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 11px; background: #fff; color: var(--foreground); font: inherit; }
+.admin-case-wide { grid-column: 1 / -1; }
+.admin-case-form button { justify-self: start; }
+.admin-case-actions { display: flex; gap: 12px; margin: 16px 0; }
+.admin-case-actions label { min-width: 220px; }
+.admin-note { padding: 12px; margin: 8px 0; border-radius: 8px; background: #faf8f2; }
+.admin-note p { margin: 0 0 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-note small { color: var(--muted); font-size: 10px; }
+.admin-note-form { display: grid; gap: 10px; margin-top: 16px; }
+.admin-note-form button { justify-self: start; }
+@media (max-width: 760px) { .admin-case-form { grid-template-columns: 1fr; } .admin-case-wide { grid-column: auto; } }
