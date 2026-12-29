@@ -76,6 +76,7 @@ def test_all_backend_models_are_registered_for_migrations():
     from app.admin_models import AdminAuditEvent, AdminUser  # noqa: F401
     from app.beneficiary_models import Beneficiary  # noqa: F401
     from app.compliance_models import KYCRecord  # noqa: F401
+    from app.crm_models import SupportCase, SupportCaseEvent, SupportCaseNote  # noqa: F401
     from app.models import Base
     from app.payment_models import Payment  # noqa: F401
 
@@ -91,6 +92,9 @@ def test_all_backend_models_are_registered_for_migrations():
         "admin_users",
         "admin_audit_events",
         "beneficiaries",
+        "support_cases",
+        "support_case_events",
+        "support_case_notes",
     }
 
     assert set(Base.metadata.tables) == expected_tables
