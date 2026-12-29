@@ -1,8 +1,11 @@
-from pydantic import ValidationError
+from types import SimpleNamespace
+
 import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
 
 from app.crm_models import SupportCasePriority, SupportCaseStatus
-from app.api.crm import CaseCreate, CaseUpdate, NoteCreate
+from app.api.crm import CaseCreate, CaseUpdate, NoteCreate, require_case_access
 
 
 def test_case_create_requires_customer_and_meaningful_description():
@@ -25,12 +28,6 @@ def test_note_visibility_is_restricted_to_known_values():
     with pytest.raises(ValidationError):
         NoteCreate(visibility="everyone", body="Internal detail")
     assert NoteCreate(visibility="internal", body="Review notes").visibility == "internal"
-
-from types import SimpleNamespace
-
-from fastapi import HTTPException
-
-from app.api.crm import require_case_access
 
 
 def test_support_agent_can_access_only_assigned_case():
