@@ -96,6 +96,11 @@ async def customer_directory(
         query = query.where(Customer.status == status)
     effective_limit = min(limit, 10) if admin.role not in CASE_MANAGERS else limit
     customers = (await db.execute(query.limit(effective_limit).offset(offset))).scalars().all()
+    if admin.role not in CASE_MANAGERS:
+        return [{
+            "id": str(c.id), "first_name": c.first_name,
+            "last_name": c.last_name, "email": c.email, "country": c.country,
+        } for c in customers]
     return [{
         "id": str(c.id), "first_name": c.first_name, "last_name": c.last_name,
         "email": c.email, "phone_last4": c.phone_number[-4:] if c.phone_number else None,
@@ -114,9 +119,16 @@ async def customer_360(customer_id: UUID, admin: CurrentAdmin, db: Db):
         assigned_case = (await db.execute(select(SupportCase.id).where(SupportCase.customer_id == customer.id, SupportCase.assigned_admin_id == admin.id).limit(1))).scalar_one_or_none()
         if assigned_case is None:
             raise HTTPException(status_code=404, detail="Customer profile not found.")
-    cases = (await db.execute(select(SupportCase).where(SupportCase.customer_id == customer.id).order_by(SupportCase.created_at.desc()).limit(50))).scalars().all()
-    transfers = (await db.execute(select(RemittanceTransfer).where(RemittanceTransfer.customer_id == customer.id).order_by(RemittanceTransfer.created_at.desc()).limit(50))).scalars().all()
-    kyc = (await db.execute(select(KYCRecord).where(KYCRecord.customer_id == customer.id))).scalar_one_or_none() if admin.role in {"super_admin", "compliance_admin"} else None
+    case_query = select(SupportCase).where(SupportCase.customer_id == customer.id).order_by(SupportCase.created_at.desc()).limit(50)
+    if admin.role not in CASE_MANAGERS:
+        case_query = case_query.where(SupportCase.assigned_admin_id == admin.id)
+    cases = (await db.execute(case_query)).scalars().all()
+    transfer_query = select(RemittanceTransfer).where(RemittanceTransfer.customer_id == customer.id).order_by(RemittanceTransfer.created_at.desc()).limit(50)
+    if admin.role not in CASE_MANAGERS:
+        assigned_transfer_ids = [case.transfer_id for case in cases if case.transfer_id is not None]
+        transfer_query = transfer_query.where(RemittanceTransfer.id.in_(assigned_transfer_ids)) if assigned_transfer_ids else transfer_query.where(RemittanceTransfer.id.is_(None))
+    transfers = (await db.execute(transfer_query)).scalars().all()
+    kyc = (await db.execute(select(KYCRecord).where(KYCRecord.customer_id == customer.id))).scalar_one_or_none() if admin.role == "super_admin" else None
     return {
         "customer": {"id": str(customer.id), "first_name": customer.first_name, "last_name": customer.last_name,
             "email": customer.email, "phone_last4": customer.phone_number[-4:] if customer.phone_number else None,
