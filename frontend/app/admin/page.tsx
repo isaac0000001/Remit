@@ -1,0 +1,138 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Activity, AlertCircle, ArrowRight, ClipboardList, LogOut, RefreshCw, Search, ShieldCheck, Users } from "lucide-react";
+
+type Admin = { id: string; email: string; role: string };
+type Customer = { id: string; first_name: string; last_name: string; email: string; phone_last4?: string | null; country: string; status: string; email_verified: boolean; created_at: string };
+type CaseItem = { id: string; reference: string; customer_id: string; subject: string; category: string; status: string; priority: string; assigned_admin_id?: string | null; created_at: string; updated_at: string };
+type Customer360 = { customer: Customer; cases: CaseItem[]; transfers: Array<{ id: string; source_amount: string; source_currency: string; destination_amount: string; destination_currency: string; status: string; created_at: string }>; compliance?: { kyc_status: string; aml_status: string } | null };
+
+async function adminRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`/api/admin/${path.replace(/^\/+/, "")}`, {
+    ...options, credentials: "same-origin", cache: "no-store",
+    headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers },
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(typeof payload?.detail === "string" ? payload.detail : "The request could not be completed.");
+  return payload as T;
+}
+
+export default function AdminPage() {
+  const [admin, setAdmin] = useState<Admin | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [cases, setCases] = useState<CaseItem[]>([]);
+  const [selected, setSelected] = useState<Customer360 | null>(null);
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadData = useCallback(async () => {
+    setBusy(true); setError("");
+    try {
+      const [customerRows, caseRows] = await Promise.all([
+        adminRequest<Customer[]>("crm/customers?limit=50"),
+        adminRequest<CaseItem[]>("crm/cases?limit=50"),
+      ]);
+      setCustomers(customerRows); setCases(caseRows);
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to load CRM data."); }
+    finally { setBusy(false); }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/me", { credentials: "same-origin", cache: "no-store" })
+      .then(async (r) => r.ok ? r.json() as Promise<Admin> : null)
+      .then((value) => { if (active && value) setAdmin(value); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => { if (admin) void loadData(); }, [admin, loadData]);
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof payload?.detail === "string" ? payload.detail : "Administrator sign-in failed.");
+      const profile = await adminRequest<Admin>("me");
+      setAdmin(profile); setPassword(""); setNotice("Secure administrator session established.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to sign in."); }
+    finally { setBusy(false); }
+  }
+
+  async function signOut() {
+    await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    setAdmin(null); setCustomers([]); setCases([]); setSelected(null);
+  }
+
+  async function openCustomer(id: string) {
+    setError(""); setSelected(null);
+    try { setSelected(await adminRequest<Customer360>(`crm/customers/${id}/360`)); }
+    catch (err) { setError(err instanceof Error ? err.message : "Unable to open customer profile."); }
+  }
+
+  const filteredCustomers = customers.filter((c) => `${c.first_name} ${c.last_name} ${c.email} ${c.country}`.toLowerCase().includes(search.toLowerCase()));
+
+  if (!admin) return <main className="admin-wrap">
+    <section className="admin-login card">
+      <div className="admin-brand"><ShieldCheck size={24} /><span>REMIT OPERATIONS</span></div>
+      <h2>Administrator sign in</h2>
+      <p className="muted">Restricted operations and customer support workspace.</p>
+      {error && <p className="admin-alert" role="alert"><AlertCircle size={16} />{error}</p>}
+      <form onSubmit={signIn} className="admin-form">
+        <label htmlFor="admin-email">Work email</label><input id="admin-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Signing in…" : "Sign in securely"}</button>
+      </form>
+      <p className="admin-footnote">Administrator access is separate from customer accounts. Access is enforced by the Remit API.</p>
+    </section>
+  </main>;
+
+  return <main className="admin-wrap">
+    <div className="admin-heading">
+      <div><p className="admin-eyebrow">OPERATIONS CONTROL CENTRE</p><h2>Customer experience & CRM</h2><p className="muted">Signed in as {admin.email} · {admin.role.replaceAll("_", " ")}</p></div>
+      <div className="admin-toolbar"><button className="btn btn-light" onClick={() => void loadData()} disabled={busy}><RefreshCw size={15} /> Refresh</button><button className="btn btn-light" onClick={() => void signOut()}><LogOut size={15} /> Sign out</button></div>
+    </div>
+    {error && <p className="admin-alert" role="alert"><AlertCircle size={16} />{error}</p>}
+    {notice && <p className="admin-success">{notice}</p>}
+    <div className="admin-stats">
+      <article className="card admin-stat"><Users /><span>Customers loaded</span><strong>{customers.length}</strong></article>
+      <article className="card admin-stat"><ClipboardList /><span>Support cases loaded</span><strong>{cases.length}</strong></article>
+      <article className="card admin-stat"><Activity /><span>Open cases in queue</span><strong>{cases.filter((c) => !["closed", "resolved"].includes(c.status)).length}</strong></article>
+    </div>
+    <section className="card admin-panel">
+      <div className="admin-panel-title"><div><h3>Customer directory</h3><p className="muted">Search customer records and open a restricted 360° profile.</p></div><span className="admin-count">{filteredCustomers.length} records</span></div>
+      <div className="admin-search"><Search size={17} /><input aria-label="Search customers" placeholder="Search name, email or country" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Customer</th><th>Country</th><th>Status</th><th>Email verified</th><th></th></tr></thead><tbody>
+        {filteredCustomers.map((c) => <tr key={c.id}><td><strong>{c.first_name} {c.last_name}</strong><small>{c.email}</small></td><td>{c.country}</td><td><span className="admin-pill">{c.status.replaceAll("_", " ")}</span></td><td>{c.email_verified ? "Yes" : "No"}</td><td><button className="admin-link" onClick={() => void openCustomer(c.id)}>View profile <ArrowRight size={14} /></button></td></tr>)}
+        {filteredCustomers.length === 0 && <tr><td colSpan={5} className="admin-empty">{busy ? "Loading customer records…" : "No matching customers found."}</td></tr>}
+      </tbody></table></div>
+    </section>
+    <section className="card admin-panel">
+      <div className="admin-panel-title"><div><h3>Support case queue</h3><p className="muted">Operational visibility; no wallet or transfer mutations are available here.</p></div><span className="admin-count">{cases.length} cases</span></div>
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Reference</th><th>Subject</th><th>Priority</th><th>Status</th><th>Last updated</th></tr></thead><tbody>
+        {cases.map((c) => <tr key={c.id}><td><strong>{c.reference}</strong></td><td>{c.subject}</td><td><span className={`admin-pill priority-${c.priority}`}>{c.priority}</span></td><td>{c.status.replaceAll("_", " ")}</td><td>{new Date(c.updated_at).toLocaleDateString()}</td></tr>)}
+        {cases.length === 0 && <tr><td colSpan={5} className="admin-empty">No support cases have been recorded.</td></tr>}
+      </tbody></table></div>
+    </section>
+    {selected && <section className="card admin-panel">
+      <div className="admin-panel-title"><div><h3>Customer 360°</h3><p className="muted">{selected.customer.first_name} {selected.customer.last_name} · {selected.customer.email}</p></div><button className="admin-link" onClick={() => setSelected(null)}>Close profile</button></div>
+      <div className="admin-profile-grid"><div><span>Account status</span><strong>{selected.customer.status}</strong></div><div><span>Country</span><strong>{selected.customer.country}</strong></div><div><span>Email verified</span><strong>{selected.customer.email_verified ? "Yes" : "No"}</strong></div><div><span>Phone ending</span><strong>{selected.customer.phone_last4 ? `•••• ${selected.customer.phone_last4}` : "Not available"}</strong></div>
+        {selected.compliance && <><div><span>KYC status</span><strong>{selected.compliance.kyc_status}</strong></div><div><span>AML status</span><strong>{selected.compliance.aml_status}</strong></div></>}
+      </div>
+      <h4 className="admin-subheading">Recent transfers</h4>
+      {selected.transfers.length ? selected.transfers.map((t) => <div className="admin-list-row" key={t.id}><span>{t.source_amount} {t.source_currency} → {t.destination_amount} {t.destination_currency}</span><span>{t.status.replaceAll("_", " ")}</span></div>) : <p className="muted">No transfer records.</p>}
+      <h4 className="admin-subheading">Support history</h4>
+      {selected.cases.length ? selected.cases.map((c) => <div className="admin-list-row" key={c.id}><span>{c.reference} · {c.subject}</span><span>{c.status.replaceAll("_", " ")}</span></div>) : <p className="muted">No support cases.</p>}
+    </section>}
+    <p className="admin-footnote">Customer data is displayed according to API role permissions. This workspace is not a payment console and cannot approve, debit, settle or release funds.</p>
+  </main>;
+}
