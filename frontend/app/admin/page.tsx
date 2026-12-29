@@ -42,7 +42,7 @@ export default function AdminPage() {
     setBusy(true); setError("");
     try {
       const [customerRows, caseRows] = await Promise.all([
-        admin.role === "support_agent" ? Promise.resolve([] as Customer[]) : adminRequest<Customer[]>("crm/customers?limit=50"),
+        admin?.role === "support_agent" ? Promise.resolve([] as Customer[]) : adminRequest<Customer[]>("crm/customers?limit=50"),
         adminRequest<CaseItem[]>("crm/cases?limit=50"),
       ]);
       setCustomers(customerRows); setCases(caseRows);
