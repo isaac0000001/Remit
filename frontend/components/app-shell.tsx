@@ -11,6 +11,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  ShieldCheck,
   Wallet,
 } from "lucide-react";
 
@@ -21,6 +22,7 @@ const navigation = [
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/rates", label: "Exchange Rates", icon: Globe },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/admin", label: "Admin Portal", icon: ShieldCheck },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
