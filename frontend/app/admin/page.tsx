@@ -42,7 +42,7 @@ export default function AdminPage() {
     setBusy(true); setError("");
     try {
       const [customerRows, caseRows] = await Promise.all([
-        adminRequest<Customer[]>("crm/customers?limit=50"),
+        admin.role === "support_agent" ? Promise.resolve([] as Customer[]) : adminRequest<Customer[]>("crm/customers?limit=50"),
         adminRequest<CaseItem[]>("crm/cases?limit=50"),
       ]);
       setCustomers(customerRows); setCases(caseRows);
@@ -115,6 +115,14 @@ export default function AdminPage() {
     finally { setBusy(false); }
   }
 
+  async function handleCustomerSearch(value: string) {
+    setSearch(value);
+    if (admin?.role !== "support_agent") return;
+    if (value.trim().length < 2) { setCustomers([]); return; }
+    try { setCustomers(await adminRequest<Customer[]>(`crm/customers?search=${encodeURIComponent(value.trim())}&limit=10`)); }
+    catch (err) { setError(err instanceof Error ? err.message : "Unable to search customers."); }
+  }
+
   async function openCustomer(id: string) {
     setError(""); setSelected(null);
     try { setSelected(await adminRequest<Customer360>(`crm/customers/${id}/360`)); }
@@ -152,7 +160,7 @@ export default function AdminPage() {
     </div>
     <section className="card admin-panel">
       <div className="admin-panel-title"><div><h3>Customer directory</h3><p className="muted">Search customer records and open a restricted 360° profile.</p></div><span className="admin-count">{filteredCustomers.length} records</span></div>
-      <div className="admin-search"><Search size={17} /><input aria-label="Search customers" placeholder="Search name, email or country" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+      <div className="admin-search"><Search size={17} /><input aria-label="Search customers" placeholder="Search name, email or country" value={search} onChange={(e) => void handleCustomerSearch(e.target.value)} /></div>
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Customer</th><th>Country</th><th>Status</th><th>Email verified</th><th></th></tr></thead><tbody>
         {filteredCustomers.map((c) => <tr key={c.id}><td><strong>{c.first_name} {c.last_name}</strong><small>{c.email}</small></td><td>{c.country}</td><td><span className="admin-pill">{c.status.replaceAll("_", " ")}</span></td><td>{c.email_verified ? "Yes" : "No"}</td><td><button className="admin-link" onClick={() => void openCustomer(c.id)}>View profile <ArrowRight size={14} /></button></td></tr>)}
         {filteredCustomers.length === 0 && <tr><td colSpan={5} className="admin-empty">{busy ? "Loading customer records…" : "No matching customers found."}</td></tr>}
