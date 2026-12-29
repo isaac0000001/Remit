@@ -1,0 +1,207 @@
+# Remit Admin Operations & Customer Experience CRM
+
+## Purpose
+
+Build a secure, auditable operations workspace for customer service, transfer operations, compliance, risk and platform administration. This is an internal staff product, not a customer-facing feature. It must use the existing FastAPI service and PostgreSQL data model; it must not create a second customer or ledger source of truth.
+
+## Product principles
+
+1. Customer-first: every support interaction is linked to a customer and, where relevant, a transfer, payment, beneficiary or KYC case.
+2. Least privilege: staff see only the fields and actions required by their role and assigned cases.
+3. No silent money movement: CRM actions cannot create, settle, reverse, refund or release funds. Financial actions must use separately authorised operations APIs with idempotency, policy checks and maker-checker approval.
+4. Auditable by design: every sensitive read and every mutation is attributable to a staff identity, timestamp, request ID, reason and target.
+5. Privacy by design: mask personal and financial identifiers by default; do not store card data, passwords, full bank credentials or unnecessary identity-document contents in CRM notes.
+6. Explainable customer outcomes: staff see a reliable timeline and clear next action, not an opaque risk score.
+7. Country-aware operations: workflows and service levels must be configurable by sender/receiver corridor and local legal requirements.
+
+## Existing foundation (verified in main)
+
+- Admin login and administrator identity endpoint.
+- Admin role checks for super-admin and compliance-admin actions.
+- Customer status changes with a reason and KYC/AML/email-verification activation checks.
+- KYC queue and KYC review endpoints.
+- Admin audit-event rows.
+- Customer, wallet, transfer, ledger, payment, beneficiary and compliance data models.
+- Customer-scoped transfer history endpoints.
+
+These are foundations, not a complete CRM. There is currently no complete customer 360 workspace, case/ticket lifecycle, staff assignment queue, communication timeline, SLA engine, customer satisfaction reporting or full operations console. Existing audit rows are not yet tamper-evident or immutable. Do not claim these capabilities are live until implemented and tested.
+
+## Information architecture
+
+### 1. Operations overview
+
+Role-filtered dashboard showing:
+- New and unassigned customer cases.
+- Cases approaching or breaching SLA.
+- Transfers pending, delayed, failed or requiring manual investigation.
+- KYC cases awaiting review and cases requesting more information.
+- Payment-provider incidents and webhook/reconciliation exceptions.
+- Customer satisfaction and first-contact-resolution trends.
+- System and corridor health, with explicit stale-data indicators.
+
+Every metric must be derived from persisted records or an identified monitoring source. Never use demo counts in production.
+
+### 2. Customer 360
+
+A searchable, paginated customer directory with controlled filters: customer ID, verified email, masked phone, country, account state, KYC state and creation date. Avoid broad unbounded exports.
+
+Customer profile tabs:
+- Overview: identity basics, account state, registration date, verification status and assigned service owner.
+- Activity timeline: registration, authentication/security events, KYC events, beneficiary changes, support cases, transfer state changes and outbound communications.
+- Transfers and payments: references, amounts/currencies, provider references, state history and exception indicators. Never imply provider submission means payout completion.
+- Wallet and ledger: balances calculated from posted ledger entries only; pending and reversed entries shown separately.
+- Beneficiaries: masked account identifiers and verification status; never expose full account details to general support agents.
+- KYC/compliance: restricted panel visible only to authorised compliance staff; show document metadata and review state, not unrestricted document access.
+- Support: open and historical cases, notes, promised follow-ups and contact preferences.
+
+### 3. Customer support CRM
+
+Case types: general enquiry, transfer delay, failed transfer, payment/funding issue, beneficiary issue, KYC/document request, account access, suspected fraud/security, complaint, refund/reversal request and privacy request.
+
+Case fields:
+- Unique human-readable case reference.
+- Customer and optional transfer/payment/beneficiary links.
+- Category, subcategory, priority, status, channel, country/corridor.
+- Assigned team and owner; created/updated timestamps.
+- Customer-visible summary separated from internal notes.
+- Attachments stored privately with malware scanning, access controls, retention and signed short-lived access.
+- SLA policy, next response due, resolution due, breach/escalation history.
+- Resolution code, customer confirmation and closure reason.
+
+Lifecycle: new -> triaged -> assigned -> in_progress -> waiting_for_customer / waiting_for_partner -> escalated -> resolved -> closed. Reopen must retain history. Status transitions are validated; no deletion of historical cases.
+
+Support interactions: email, in-app messages and other approved channels should be represented in one timeline with delivery state, provider reference, consent/preferences and template version. Do not send messages until an approved messaging provider and sender identity are configured.
+
+### 4. Transfer operations workbench
+
+Search by transfer reference, customer, provider reference and date. Show a state timeline and related payment, ledger postings, payout provider events and case history.
+
+Exception queues:
+- payment verification pending or mismatch;
+- payout submitted but not confirmed;
+- provider timeout or ambiguous result;
+- duplicate webhook or idempotency conflict;
+- reconciliation mismatch;
+- transfer delayed beyond corridor-specific SLA;
+- reversal/refund requested.
+
+Operators can annotate, assign, escalate and request investigation. Financial mutations must remain outside CRM and require their own approval controls. A status must only become completed from verified payout confirmation under the payout provider contract.
+
+### 5. Compliance and risk workspace
+
+Separate restricted queues for KYC, sanctions/PEP/adverse-media alerts and suspicious activity cases. Capture source, match rationale, evidence reference, reviewer, decision, reason and timestamps. False-positive closure and escalation require structured reasons. Support agents must not see confidential suspicious-activity reporting or restricted investigation notes.
+
+KYC approval must remain distinct from AML clearance and account activation. No automated risk score may make a final adverse customer decision without approved policy and human review.
+
+### 6. Staff and access administration
+
+Initial role matrix:
+- super_admin: platform configuration and staff administration; no unilateral financial approval by default.
+- operations_manager: queues, assignment, escalations and operational reporting.
+- support_agent: assigned customer cases and minimum customer profile fields.
+- support_lead: team queues, reassignment, QA and escalations.
+- compliance_analyst: KYC and compliance cases, restricted evidence.
+- compliance_manager: compliance decisions and second-level review.
+- finance_operator: reconciliation and financial exception visibility; no unilateral release.
+- finance_approver: separate approval permission with maker-checker controls.
+- auditor: read-only access to approved audit/reporting surfaces.
+
+Enforce permissions on the API, not just in the UI. Add MFA, session revocation, staff lifecycle management, access reviews and dual control for high-risk actions. Role changes and privilege grants must themselves be audited.
+
+### 7. Customer experience and quality analytics
+
+Measure:
+- first response and total resolution time (median and percentile);
+- SLA attainment and breach rate;
+- first-contact resolution;
+- reopened and repeat-contact rate;
+- complaint categories and outcomes;
+- transfer delay and failure rate by corridor/provider;
+- customer satisfaction after case closure;
+- contact volume and backlog by channel/team.
+
+Define metric formulas, time zone, exclusions and data freshness. Do not expose small cohorts or sensitive compliance information in broad dashboards.
+
+## Data model proposal
+
+Introduce migration-backed entities (names illustrative; align with current naming conventions):
+- support_cases
+- support_case_events (append-only status/assignment/priority history)
+- support_case_notes (visibility: internal or customer-visible)
+- support_case_attachments (private object-storage metadata only)
+- support_case_assignments
+- customer_communications (provider message ID, channel, template/version, delivery state)
+- service_level_policies and case_sla_events
+- staff_teams and staff_team_memberships
+- staff_permissions or a centrally defined permission registry
+- customer_service_preferences / consent records where legally required
+- audit event extensions: request_id, actor role, reason, before/after digest, source IP/device metadata subject to privacy policy.
+
+Use foreign keys, indexes for queue filters, bounded text, UTC timestamps, retention policies and optimistic concurrency where concurrent staff edits are possible. Avoid duplicating customer PII into case records; reference customer IDs.
+
+## API surface proposal
+
+All endpoints require authenticated staff identity and server-side permission checks:
+- GET /admin/overview
+- GET /admin/customers (search, filters, cursor pagination)
+- GET /admin/customers/{customer_id}/360
+- GET /admin/cases and POST /admin/cases
+- GET /admin/cases/{case_id}
+- PATCH /admin/cases/{case_id} (validated state/priority/assignment transitions)
+- POST /admin/cases/{case_id}/notes
+- POST /admin/cases/{case_id}/events
+- GET /admin/operations/transfers and GET /admin/operations/transfers/{transfer_id}
+- GET /admin/communications and POST /admin/communications (only after provider approval)
+- GET /admin/reports/customer-experience
+- GET /admin/staff, POST /admin/staff, PATCH /admin/staff/{staff_id}/permissions (strictly privileged).
+
+Use cursor pagination, filters with allowlists, rate limits, structured error responses and request IDs. Return masked fields according to role. Never accept a customer_id or staff role from the client as proof of access.
+
+## Delivery phases and acceptance gates
+
+### Phase A — secure foundations
+- Review and tighten current admin authentication and role enforcement.
+- Add MFA, staff session revocation, login throttling and staff provisioning controls.
+- Create a central permission matrix and API-level tests for every role.
+- Harden audit storage, append-only event history, retention and export controls.
+
+Acceptance: unauthorised roles cannot read or mutate restricted resources; privilege changes and sensitive access are audited; security tests pass.
+
+### Phase B — Customer 360 and directory
+- Build paginated customer search and role-filtered 360 API.
+- Build staff UI with masked PII and linked activity timeline.
+- Derive balances from posted ledger entries only.
+
+Acceptance: no cross-customer leakage; role-based masking verified; all data tied to real database records.
+
+### Phase C — Support CRM
+- Add cases, notes, assignments, queues, state transitions, SLA policies and event history.
+- Add private attachment storage only after malware scanning and retention controls exist.
+- Add communication timeline; activate outbound messaging only after provider verification.
+
+Acceptance: complete case lifecycle, concurrency tests, assignment history, SLA tests and privacy controls.
+
+### Phase D — Operations and compliance workbenches
+- Add transfer exception queues and reconciliation views.
+- Link cases to KYC, payment and transfer references.
+- Add restricted compliance investigation workflows and dual-review policies.
+
+Acceptance: CRM cannot bypass payment kill switch, ledger invariants, KYC/AML gates or payout verification.
+
+### Phase E — analytics, QA and rollout
+- Add defined customer experience metrics and operational reports.
+- Add staff quality review, escalation and customer feedback.
+- Run access-control, privacy, performance, backup/restore and incident-response tests.
+- Pilot internally with synthetic data before any real customer use.
+
+Acceptance: monitoring, support runbooks, escalation ownership, retention policy and production sign-off are approved.
+
+## Release blockers and cautions
+
+- This specification is not an implemented CRM and does not authorise launch.
+- The current main branch contains only partial admin/compliance foundations described above.
+- No production customer data should be loaded until database security, access controls, backups and privacy/retention rules are verified.
+- Do not use real customer PII in development fixtures, screenshots, test logs or support notes.
+- Do not expose suspicious activity reports or restricted compliance reasoning to customers or ordinary support staff.
+- Do not let CRM status changes alter wallet balances or mark transfers paid.
+- Launch the CRM in read-only/synthetic-data mode first, then enable controlled workflows after security review.
