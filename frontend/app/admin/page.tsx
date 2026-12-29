@@ -48,7 +48,7 @@ export default function AdminPage() {
       setCustomers(customerRows); setCases(caseRows);
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to load CRM data."); }
     finally { setBusy(false); }
-  }, []);
+  }, [admin]);
 
   useEffect(() => {
     let active = true;
@@ -158,6 +158,7 @@ export default function AdminPage() {
       <article className="card admin-stat"><ClipboardList /><span>Support cases loaded</span><strong>{cases.length}</strong></article>
       <article className="card admin-stat"><Activity /><span>Open cases in queue</span><strong>{cases.filter((c) => !["closed", "resolved"].includes(c.status)).length}</strong></article>
     </div>
+{admin.role !== "support_agent" && (
     <section className="card admin-panel">
       <div className="admin-panel-title"><div><h3>Customer directory</h3><p className="muted">Search customer records and open a restricted 360° profile.</p></div><span className="admin-count">{filteredCustomers.length} records</span></div>
       <div className="admin-search"><Search size={17} /><input aria-label="Search customers" placeholder="Search name, email or country" value={search} onChange={(e) => void handleCustomerSearch(e.target.value)} /></div>
@@ -166,6 +167,9 @@ export default function AdminPage() {
         {filteredCustomers.length === 0 && <tr><td colSpan={5} className="admin-empty">{busy ? "Loading customer records…" : "No matching customers found."}</td></tr>}
       </tbody></table></div>
     </section>
+    )}
+    {admin.role === "support_agent" && <section className="card admin-panel"><h3>Find a customer</h3><p className="muted">Search by name or email. Customer profiles are available only when you have an assigned support case.</p><div className="admin-search"><Search size={17} /><input aria-label="Search customers" placeholder="Enter at least 2 characters" value={search} onChange={(e) => void handleCustomerSearch(e.target.value)} /></div><div className="admin-table-wrap"><table className="admin-table"><tbody>{customers.map((c) => <tr key={c.id}><td><strong>{c.first_name} {c.last_name}</strong><small>{c.email}</small></td><td>{c.country}</td><td><button className="admin-link" type="button" onClick={() => setCaseCustomerId(c.id)}>Select customer</button></td></tr>)}</tbody></table></div></section>}
+
     <section className="card admin-panel">
       <div className="admin-panel-title"><div><h3>Support case queue</h3><p className="muted">Operational visibility; no wallet or transfer mutations are available here.</p></div><span className="admin-count">{cases.length} cases</span></div>
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Reference</th><th>Subject</th><th>Priority</th><th>Status</th><th>Last updated</th><th></th></tr></thead><tbody>
