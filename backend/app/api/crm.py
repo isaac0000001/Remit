@@ -13,7 +13,13 @@ from app.admin_models import AdminUser
 from app.api.admin import CurrentAdmin, require_role
 from app.compliance_models import KYCRecord
 from app.database import get_db
-from app.crm_models import (\n    SupportCase,\n    SupportCaseEvent,\n    SupportCaseNote,\n    SupportCasePriority,\n    SupportCaseStatus,\n)
+from app.crm_models import (
+    SupportCase,
+    SupportCaseEvent,
+    SupportCaseNote,
+    SupportCasePriority,
+    SupportCaseStatus,
+)
 from app.models import Customer, RemittanceTransfer
 
 router = APIRouter(prefix="/admin/crm", tags=["Admin CRM"])
