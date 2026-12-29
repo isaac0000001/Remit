@@ -11,7 +11,6 @@ import {
   Send,
   Settings,
   ShieldCheck,
-  ShieldCheck,
   Wallet,
 } from "lucide-react";
 
