@@ -234,3 +234,22 @@ The interface consumes the existing admin CRM API; it does not create an alterna
 - Support case creation/editing, assignment work queues, SLA timers, communications, team management, MFA and tamper-evident audit retention are not yet implemented in the portal.
 - The browser session uses an HttpOnly, same-site cookie scoped to `/api`; deployment must use HTTPS. Administrator MFA, rate limiting, session revocation and security monitoring remain launch requirements.
 - No live transfer, payout or payment route is enabled by this work.
+
+
+## Initial administrator portal implementation
+
+The feature branch now includes an initial Next.js `/admin` workspace and dedicated server-side administrator session routes:
+
+- `POST /api/admin/login` exchanges credentials with the backend administrator login endpoint and stores the returned short-lived access token in a separate HttpOnly `remit_admin_session` cookie.
+- `GET /api/admin/me` validates the administrator session against the backend.
+- `POST /api/admin/logout` clears the administrator cookie.
+- `/api/admin/[...path]` proxies authenticated requests to the backend `/admin/*` namespace, forwards the token server-side, rejects cross-origin state-changing requests, disables caching, and clears invalid sessions.
+- The `/admin` page presents administrator sign-in, customer directory, customer 360 profile, support queue and operational counts.
+
+The administrator cookie is separate from the customer `remit_session` cookie. Browser JavaScript does not receive or store the bearer token. API authorization remains authoritative; hiding UI controls is not a security boundary.
+
+### Portal limitations and release gates
+
+This is an initial operational portal, not a completed enterprise administration suite. Before production use, implement and test MFA, administrator login throttling and lockout, explicit staff provisioning/deactivation, role assignment and periodic access reviews, per-role field minimisation, support case creation/assignment/notes UI, SLA policies and escalation jobs, secure customer communication workflows, immutable/tamper-evident audit retention, alerting, and browser-level end-to-end tests. Do not provision new staff or expose the portal publicly until these controls are implemented and reviewed.
+
+CI validates code quality and a clean temporary PostgreSQL migration; it does not prove that the production database exists, has been backed up, or has been migrated. The CRM remains isolated from all wallet, ledger, payment and payout mutation paths.
