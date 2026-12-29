@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin_models import AdminUser
 from app.api.admin import CurrentAdmin, require_role
 from app.compliance_models import KYCRecord
-from app.database import get_db
 from app.crm_models import (
     SupportCase,
     SupportCaseEvent,
@@ -20,6 +19,7 @@ from app.crm_models import (
     SupportCasePriority,
     SupportCaseStatus,
 )
+from app.database import get_db
 from app.models import Customer, RemittanceTransfer
 
 router = APIRouter(prefix="/admin/crm", tags=["Admin CRM"])
@@ -212,9 +212,8 @@ async def update_case(case_id: UUID, data: CaseUpdate, admin: CurrentAdmin, db: 
         setattr(case, key, value)
     if changes.get("status") == SupportCaseStatus.RESOLVED:
         case.resolved_at = datetime.now(UTC)
-    elif changes.get("status") in {SupportCaseStatus.IN_PROGRESS, SupportCaseStatus.CLOSED}:
-        if changes.get("status") == SupportCaseStatus.IN_PROGRESS:
-            case.resolved_at = None
+    elif changes.get("status") == SupportCaseStatus.IN_PROGRESS:
+        case.resolved_at = None
     case.updated_at = datetime.now(UTC)
     after = {k: (getattr(case, k).value if hasattr(getattr(case, k), "value") else str(getattr(case, k))) for k in changes}
     db.add(SupportCaseEvent(case_id=case.id, actor_admin_id=admin.id, event_type="case.updated",
