@@ -54,6 +54,11 @@ def require_support(admin: AdminUser, managers_only: bool = False) -> None:
     require_role(admin, allowed)
 
 
+def require_case_access(admin: AdminUser, case: SupportCase) -> None:
+    if admin.role not in CASE_MANAGERS and case.assigned_admin_id != admin.id:
+        raise HTTPException(status_code=404, detail="Case not found.")
+
+
 def case_payload(case: SupportCase) -> dict:
     return {
         "id": str(case.id), "reference": case.reference,
@@ -79,6 +84,8 @@ async def customer_directory(
     offset: int = Query(default=0, ge=0),
 ):
     require_support(admin)
+    if admin.role not in CASE_MANAGERS and not search:
+        raise HTTPException(status_code=400, detail="Support agents must search for a customer by name or email.")
     query = select(Customer).order_by(Customer.created_at.desc(), Customer.id.desc())
     if search:
         term = f"%{search.strip().lower()}%"
@@ -87,7 +94,8 @@ async def customer_directory(
         query = query.where(Customer.country == country.upper())
     if status:
         query = query.where(Customer.status == status)
-    customers = (await db.execute(query.limit(limit).offset(offset))).scalars().all()
+    effective_limit = min(limit, 10) if admin.role not in CASE_MANAGERS else limit
+    customers = (await db.execute(query.limit(effective_limit).offset(offset))).scalars().all()
     return [{
         "id": str(c.id), "first_name": c.first_name, "last_name": c.last_name,
         "email": c.email, "phone_last4": c.phone_number[-4:] if c.phone_number else None,
@@ -102,6 +110,10 @@ async def customer_360(customer_id: UUID, admin: CurrentAdmin, db: Db):
     customer = await db.get(Customer, customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found.")
+    if admin.role not in CASE_MANAGERS:
+        assigned_case = (await db.execute(select(SupportCase.id).where(SupportCase.customer_id == customer.id, SupportCase.assigned_admin_id == admin.id).limit(1))).scalar_one_or_none()
+        if assigned_case is None:
+            raise HTTPException(status_code=404, detail="Customer profile not found.")
     cases = (await db.execute(select(SupportCase).where(SupportCase.customer_id == customer.id).order_by(SupportCase.created_at.desc()).limit(50))).scalars().all()
     transfers = (await db.execute(select(RemittanceTransfer).where(RemittanceTransfer.customer_id == customer.id).order_by(RemittanceTransfer.created_at.desc()).limit(50))).scalars().all()
     kyc = (await db.execute(select(KYCRecord).where(KYCRecord.customer_id == customer.id))).scalar_one_or_none() if admin.role in {"super_admin", "compliance_admin"} else None
@@ -133,7 +145,7 @@ async def list_cases(
         query = query.where(SupportCase.status == status)
     if priority is not None:
         query = query.where(SupportCase.priority == priority)
-    if assigned_to_me:
+    if admin.role not in CASE_MANAGERS or assigned_to_me:
         query = query.where(SupportCase.assigned_admin_id == admin.id)
     return [case_payload(c) for c in (await db.execute(query)).scalars().all()]
 
@@ -153,6 +165,7 @@ async def create_case(data: CaseCreate, admin: CurrentAdmin, db: Db):
         customer_id=customer.id, transfer_id=data.transfer_id,
         category=data.category.strip().lower(), subject=data.subject.strip(),
         description=data.description.strip(), priority=data.priority,
+        assigned_admin_id=admin.id if admin.role not in CASE_MANAGERS else None,
     )
     db.add(case)
     await db.flush()
@@ -169,6 +182,7 @@ async def get_case(case_id: UUID, admin: CurrentAdmin, db: Db):
     case = await db.get(SupportCase, case_id)
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found.")
+    require_case_access(admin, case)
     events = (await db.execute(select(SupportCaseEvent).where(SupportCaseEvent.case_id == case.id).order_by(SupportCaseEvent.created_at))).scalars().all()
     notes_query = select(SupportCaseNote).where(SupportCaseNote.case_id == case.id).order_by(SupportCaseNote.created_at)
     if admin.role not in CASE_MANAGERS:
@@ -185,7 +199,10 @@ async def update_case(case_id: UUID, data: CaseUpdate, admin: CurrentAdmin, db: 
     case = await db.get(SupportCase, case_id, with_for_update=True)
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found.")
+    require_case_access(admin, case)
     changes = data.model_dump(exclude_unset=True)
+    if admin.role not in CASE_MANAGERS and set(changes) - {"status"}:
+        raise HTTPException(status_code=403, detail="Support agents may only update case status.")
     if "assigned_admin_id" in changes:
         require_support(admin, managers_only=True)
         assignee_id = changes["assigned_admin_id"]
@@ -231,6 +248,7 @@ async def add_case_note(case_id: UUID, data: NoteCreate, admin: CurrentAdmin, db
     case = await db.get(SupportCase, case_id)
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found.")
+    require_case_access(admin, case)
     note = SupportCaseNote(case_id=case.id, author_admin_id=admin.id, visibility=data.visibility, body=data.body.strip())
     db.add(note)
     db.add(SupportCaseEvent(case_id=case.id, actor_admin_id=admin.id, event_type="case.note_added",
