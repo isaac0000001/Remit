@@ -19,11 +19,11 @@ end
 return count
 """
 
-_AUTH_POLICIES: dict[str, tuple[int, int, bool]] = {
-    # path: (maximum requests, window seconds, include account identifier)
-    "/auth/login": (10, 900, True),
-    "/admin/login": (5, 900, True),
-    "/auth/register": (5, 3600, False),
+_AUTH_POLICIES: dict[str, tuple[int, int]] = {
+    # path: (maximum requests per client IP, window seconds)
+    "/auth/login": (10, 900),
+    "/admin/login": (5, 900),
+    "/auth/register": (5, 3600),
 }
 
 
@@ -64,44 +64,21 @@ class AuthenticationRateLimitMiddleware(BaseHTTPMiddleware):
                 )
             return await call_next(request)
 
-        maximum, window, include_account = policy
+        maximum, window = policy
         identity = _request_identity(request)
-        keys = [f"remit:ratelimit:{request.url.path}:ip:{_digest(identity)}"]
-
-        # Read and rewind the body so downstream FastAPI validation receives
-        # the original request. Only a bounded body is inspected.
-        if include_account:
-            body = await request.body()
-            if len(body) <= 16384:
-                try:
-                    import json
-
-                    payload = json.loads(body)
-                    account = payload.get("email") if isinstance(payload, dict) else None
-                    if isinstance(account, str) and account.strip():
-                        keys.append(
-                            f"remit:ratelimit:{request.url.path}:account:{_digest(account.strip().lower())}"
-                        )
-                except (ValueError, TypeError):
-                    pass
-
-            async def receive():
-                return {"type": "http.request", "body": body, "more_body": False}
-
-            request = Request(request.scope, receive)
+        key = f"remit:ratelimit:{request.url.path}:ip:{_digest(identity)}"
 
         try:
-            for key in keys:
-                count = int(await redis.eval(_INCREMENT_WITH_TTL, 1, key, window))
-                if count > maximum:
-                    return JSONResponse(
-                        status_code=429,
-                        content={"detail": "Too many authentication attempts. Please try again later."},
-                        headers={
-                            "Retry-After": str(window),
-                            "Cache-Control": "no-store",
-                        },
-                    )
+            count = int(await redis.eval(_INCREMENT_WITH_TTL, 1, key, window))
+            if count > maximum:
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Too many authentication attempts. Please try again later."},
+                    headers={
+                        "Retry-After": str(window),
+                        "Cache-Control": "no-store",
+                    },
+                )
         except RedisError:
             logger.exception("Authentication rate-limit store is unavailable.")
             if self.production:
