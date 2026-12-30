@@ -1,33 +1,59 @@
 "use client";
 
-import { useMemo, useState } from "react";
-
-const rates: Record<string, number> = { NGN: 1450, EUR: 0.92, GBP: 0.79 };
-const symbols: Record<string, string> = { NGN: "₦", EUR: "€", GBP: "£" };
+import Link from "next/link";
+import { ArrowLeftRight, ShieldCheck } from "lucide-react";
 
 export default function SendPage() {
-  const [amount, setAmount] = useState("100");
-  const [currency, setCurrency] = useState("NGN");
-  const [message, setMessage] = useState("");
-  const converted = useMemo(() => {
-    const value = Number(amount);
-    if (!Number.isFinite(value) || value < 0) return "0.00";
-    return (value * rates[currency]).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }, [amount, currency]);
-
-  return <>
-    <div className="page-heading"><div><h2>Send Money</h2><p>Prepare an international transfer.</p></div></div>
-    <section className="card content-card">
-      <h3 className="section-title">Transfer estimate</h3>
-      <p className="muted page-intro">Enter an amount to preview an indicative currency conversion.</p>
-      <div className="form-grid">
-        <div className="field"><label htmlFor="send-amount">YOU SEND (USD)</label><input id="send-amount" type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></div>
-        <div className="field"><label htmlFor="receive-currency">RECIPIENT CURRENCY</label><select id="receive-currency" value={currency} onChange={(event) => setCurrency(event.target.value)}><option value="NGN">Nigerian Naira (NGN)</option><option value="EUR">Euro (EUR)</option><option value="GBP">British Pound (GBP)</option></select></div>
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <h2>Send Money</h2>
+          <p>International transfers, with clear pricing before you confirm.</p>
+        </div>
       </div>
-      <div className="estimate-box"><p className="muted">Estimated recipient amount</p><h2>{symbols[currency]}{converted}</h2><p className="muted">Illustrative rate only. Fees and live exchange rates are not connected.</p></div>
-      <button className="send-button" type="button" onClick={() => setMessage("Transfer initiation is not enabled. This is a preview only; no money will be moved.")}>Preview Transfer</button>
-      {message && <p className="demo-notice" role="status">{message}</p>}
-      <p className="demo-notice">DEMO ENVIRONMENT: You cannot send or receive real money from this page yet.</p>
-    </section>
-  </>;
+
+      <section className="card content-card">
+        <div className="empty-state">
+          <ArrowLeftRight size={30} />
+          <h3 className="section-title">Transfer service is being prepared</h3>
+          <p>
+            Remit is preparing its first approved transfer corridor to Nigeria.
+            Transfer initiation is not available yet.
+          </p>
+        </div>
+
+        <div className="estimate-box">
+          <p className="muted">Live exchange rate</p>
+          <h2>Not available</h2>
+          <p className="muted">
+            We do not display estimated conversion amounts until a trusted FX
+            provider is connected and a time-limited quote can be retrieved.
+            No indicative or manually entered rate is used.
+          </p>
+        </div>
+
+        <div className="wallet-actions">
+          <div>
+            <ShieldCheck size={20} />
+            <strong>Protected by launch controls</strong>
+            <p>
+              No funds will be collected or transferred from this page while
+              payout partners, compliance checks and settlement controls are
+              being completed.
+            </p>
+          </div>
+        </div>
+
+        <p className="demo-notice" role="status">
+          Transfers are currently unavailable. This page does not create a
+          payment, debit a wallet or submit a payout.
+        </p>
+
+        <Link className="btn btn-light wallet-send-link" href="/transactions">
+          View transfer history
+        </Link>
+      </section>
+    </>
+  );
 }
