@@ -1,6 +1,5 @@
-import json
+import asyncio
 
-import pytest
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import Response
@@ -39,7 +38,10 @@ def make_request(app, *, path="/auth/login", body=b'{"email":"Person@Example.com
         "raw_path": path.encode(),
         "query_string": b"",
         "root_path": "",
-        "headers": [(b"host", b"remit.example"), (b"content-type", b"application/json")],
+        "headers": [
+            (b"host", b"remit.example"),
+            (b"content-type", b"application/json"),
+        ],
         "client": ("203.0.113.10", 12345),
         "server": ("remit.example", 443),
         "app": app,
@@ -47,64 +49,71 @@ def make_request(app, *, path="/auth/login", body=b'{"email":"Person@Example.com
     return Request(scope, receive)
 
 
-@pytest.mark.asyncio
-async def test_auth_rate_limiter_uses_hashed_ip_and_account_keys():
-    app = Starlette()
-    redis = FakeRedis(count=1)
-    app.state.rate_limit_redis = redis
-    middleware = AuthenticationRateLimitMiddleware(app, production=True)
-    request = make_request(app)
+def test_auth_rate_limiter_uses_hashed_ip_and_account_keys():
+    async def run():
+        app = Starlette()
+        redis = FakeRedis(count=1)
+        app.state.rate_limit_redis = redis
+        middleware = AuthenticationRateLimitMiddleware(app, production=True)
 
-    async def call_next(_request):
-        return Response("ok", status_code=200)
+        async def call_next(_request):
+            return Response("ok", status_code=200)
 
-    response = await middleware.dispatch(request, call_next)
+        response = await middleware.dispatch(make_request(app), call_next)
 
-    assert response.status_code == 200
-    assert len(redis.keys) == 2
-    assert all("Person@Example.com" not in key for key in redis.keys)
-    assert any(_digest("person@example.com") in key for key in redis.keys)
-    assert any(_digest("203.0.113.10") in key for key in redis.keys)
+        assert response.status_code == 200
+        assert len(redis.keys) == 2
+        assert all("Person@Example.com" not in key for key in redis.keys)
+        assert any(_digest("person@example.com") in key for key in redis.keys)
+        assert any(_digest("203.0.113.10") in key for key in redis.keys)
 
-
-@pytest.mark.asyncio
-async def test_auth_rate_limiter_returns_429_after_limit():
-    app = Starlette()
-    app.state.rate_limit_redis = FakeRedis(count=11)
-    middleware = AuthenticationRateLimitMiddleware(app, production=True)
-
-    async def call_next(_request):
-        return Response("should not be called", status_code=200)
-
-    response = await middleware.dispatch(make_request(app), call_next)
-
-    assert response.status_code == 429
-    assert response.headers["Retry-After"] == "900"
+    asyncio.run(run())
 
 
-@pytest.mark.asyncio
-async def test_auth_rate_limiter_fails_closed_in_production_without_redis():
-    app = Starlette()
-    app.state.rate_limit_redis = None
-    middleware = AuthenticationRateLimitMiddleware(app, production=True)
+def test_auth_rate_limiter_returns_429_after_limit():
+    async def run():
+        app = Starlette()
+        app.state.rate_limit_redis = FakeRedis(count=11)
+        middleware = AuthenticationRateLimitMiddleware(app, production=True)
 
-    async def call_next(_request):
-        return Response("should not be called", status_code=200)
+        async def call_next(_request):
+            return Response("should not be called", status_code=200)
 
-    response = await middleware.dispatch(make_request(app), call_next)
+        response = await middleware.dispatch(make_request(app), call_next)
 
-    assert response.status_code == 503
+        assert response.status_code == 429
+        assert response.headers["Retry-After"] == "900"
+
+    asyncio.run(run())
 
 
-@pytest.mark.asyncio
-async def test_auth_rate_limiter_fails_open_in_development_without_redis():
-    app = Starlette()
-    app.state.rate_limit_redis = None
-    middleware = AuthenticationRateLimitMiddleware(app, production=False)
+def test_auth_rate_limiter_fails_closed_in_production_without_redis():
+    async def run():
+        app = Starlette()
+        app.state.rate_limit_redis = None
+        middleware = AuthenticationRateLimitMiddleware(app, production=True)
 
-    async def call_next(_request):
-        return Response("ok", status_code=200)
+        async def call_next(_request):
+            return Response("should not be called", status_code=200)
 
-    response = await middleware.dispatch(make_request(app), call_next)
+        response = await middleware.dispatch(make_request(app), call_next)
 
-    assert response.status_code == 200
+        assert response.status_code == 503
+
+    asyncio.run(run())
+
+
+def test_auth_rate_limiter_fails_open_in_development_without_redis():
+    async def run():
+        app = Starlette()
+        app.state.rate_limit_redis = None
+        middleware = AuthenticationRateLimitMiddleware(app, production=False)
+
+        async def call_next(_request):
+            return Response("ok", status_code=200)
+
+        response = await middleware.dispatch(make_request(app), call_next)
+
+        assert response.status_code == 200
+
+    asyncio.run(run())
