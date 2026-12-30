@@ -4,11 +4,10 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from redis.asyncio import Redis
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.admin import router as admin_router
