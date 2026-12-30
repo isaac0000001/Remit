@@ -4,6 +4,8 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
+from redis.asyncio import Redis
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -23,7 +25,6 @@ from app.database import (
     close_database,
 )
 from app.rate_limiting import AuthenticationRateLimitMiddleware
-from redis.asyncio import Redis
 
 # =========================================================
 
