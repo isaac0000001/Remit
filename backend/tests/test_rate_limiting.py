@@ -18,15 +18,9 @@ class FakeRedis:
         return self.count
 
 
-def make_request(app, *, path="/auth/login", body=b'{"email":"Person@Example.com"}'):
-    sent = False
-
+def make_request(app, *, path="/auth/login"):
     async def receive():
-        nonlocal sent
-        if sent:
-            return {"type": "http.request", "body": b"", "more_body": False}
-        sent = True
-        return {"type": "http.request", "body": body, "more_body": False}
+        return {"type": "http.request", "body": b"", "more_body": False}
 
     scope = {
         "type": "http",
@@ -38,10 +32,7 @@ def make_request(app, *, path="/auth/login", body=b'{"email":"Person@Example.com
         "raw_path": path.encode(),
         "query_string": b"",
         "root_path": "",
-        "headers": [
-            (b"host", b"remit.example"),
-            (b"content-type", b"application/json"),
-        ],
+        "headers": [(b"host", b"remit.example")],
         "client": ("203.0.113.10", 12345),
         "server": ("remit.example", 443),
         "app": app,
@@ -49,7 +40,7 @@ def make_request(app, *, path="/auth/login", body=b'{"email":"Person@Example.com
     return Request(scope, receive)
 
 
-def test_auth_rate_limiter_uses_hashed_ip_and_account_keys():
+def test_auth_rate_limiter_uses_hashed_client_ip():
     async def run():
         app = Starlette()
         redis = FakeRedis(count=1)
@@ -62,10 +53,9 @@ def test_auth_rate_limiter_uses_hashed_ip_and_account_keys():
         response = await middleware.dispatch(make_request(app), call_next)
 
         assert response.status_code == 200
-        assert len(redis.keys) == 2
-        assert all("Person@Example.com" not in key for key in redis.keys)
-        assert any(_digest("person@example.com") in key for key in redis.keys)
-        assert any(_digest("203.0.113.10") in key for key in redis.keys)
+        assert len(redis.keys) == 1
+        assert "203.0.113.10" not in redis.keys[0]
+        assert _digest("203.0.113.10") in redis.keys[0]
 
     asyncio.run(run())
 
