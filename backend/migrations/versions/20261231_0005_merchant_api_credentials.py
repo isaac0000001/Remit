@@ -18,6 +18,7 @@ def upgrade() -> None:
     op.create_table(
         "merchants",
         sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("owner_customer_id", sa.Uuid(), nullable=False),
         sa.Column("legal_name", sa.String(length=200), nullable=False),
         sa.Column("display_name", sa.String(length=120), nullable=False),
         sa.Column("country", sa.String(length=2), nullable=False),
@@ -25,8 +26,10 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("length(country) = 2", name="ck_merchant_country_length"),
+        sa.ForeignKeyConstraint(["owner_customer_id"], ["customers.id"]),
         sa.PrimaryKeyConstraint("id"),
     )
+    op.create_index("ix_merchants_owner_customer_id", "merchants", ["owner_customer_id"])
     op.create_table(
         "merchant_api_keys",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -53,4 +56,5 @@ def downgrade() -> None:
     op.drop_index("ix_merchant_api_keys_key_id", table_name="merchant_api_keys")
     op.drop_index("ix_merchant_api_keys_merchant_id", table_name="merchant_api_keys")
     op.drop_table("merchant_api_keys")
+    op.drop_index("ix_merchants_owner_customer_id", table_name="merchants")
     op.drop_table("merchants")
