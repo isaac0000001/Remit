@@ -20,6 +20,9 @@ class Merchant(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    owner_customer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("customers.id"), nullable=False, index=True
+    )
     legal_name: Mapped[str] = mapped_column(String(200), nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
     country: Mapped[str] = mapped_column(String(2), nullable=False)
