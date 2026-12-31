@@ -103,6 +103,14 @@ def test_all_backend_models_are_registered_for_migrations():
     assert set(Base.metadata.tables) == expected_tables
 
 
+def test_merchant_owner_is_required_and_references_customer():
+    from app.merchant_models import Merchant
+
+    owner_column = Merchant.__table__.c.owner_customer_id
+    assert owner_column.nullable is False
+    assert {fk.target_fullname for fk in owner_column.foreign_keys} == {"customers.id"}
+
+
 def test_initial_database_migration_exists():
     from pathlib import Path
 
