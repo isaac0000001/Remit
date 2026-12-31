@@ -43,7 +43,6 @@ def upgrade() -> None:
         sa.CheckConstraint("length(secret_digest) = 64", name="ck_merchant_api_key_digest_length"),
         sa.ForeignKeyConstraint(["merchant_id"], ["merchants.id"]),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("key_id"),
         sa.UniqueConstraint("secret_digest"),
     )
     op.create_index("ix_merchant_api_keys_merchant_id", "merchant_api_keys", ["merchant_id"])
