@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.admin import router as admin_router
@@ -22,6 +23,7 @@ from app.database import (
     check_database_connection,
     close_database,
 )
+from app.rate_limiting import AuthenticationRateLimitMiddleware
 
 # =========================================================
 
@@ -59,6 +61,31 @@ async def lifespan(app: FastAPI):
 
     app.state.started_at = time.time()
 
+    redis_client = None
+    if settings.REDIS_URL is not None:
+        try:
+            redis_client = Redis.from_url(
+                settings.REDIS_URL.get_secret_value(),
+                encoding="utf-8",
+                decode_responses=True,
+                socket_connect_timeout=3,
+                socket_timeout=3,
+                health_check_interval=30,
+            )
+            await redis_client.ping()
+            app.state.rate_limit_redis = redis_client
+            logger.info("Redis authentication rate-limit store connected.")
+        except Exception:
+            logger.exception("Redis authentication rate-limit store unavailable.")
+            if redis_client is not None:
+                await redis_client.aclose()
+            redis_client = None
+            app.state.rate_limit_redis = None
+    else:
+        app.state.rate_limit_redis = None
+        if IS_PRODUCTION:
+            logger.error("REDIS_URL is not configured; authentication endpoints will fail closed.")
+
     try:
         database_available = await check_database_connection()
 
@@ -86,6 +113,12 @@ async def lifespan(app: FastAPI):
             logger.exception(
                 "Failed to close database connections."
             )
+
+        if redis_client is not None:
+            try:
+                await redis_client.aclose()
+            except Exception:
+                logger.exception("Failed to close Redis connection.")
 
 
 # =========================================================
@@ -218,6 +251,11 @@ app.add_middleware(
         "X-Request-ID",
     ],
     max_age=600,
+)
+
+app.add_middleware(
+    AuthenticationRateLimitMiddleware,
+    production=IS_PRODUCTION,
 )
 
 
