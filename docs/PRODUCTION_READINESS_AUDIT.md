@@ -1,66 +1,66 @@
 # Remit production readiness audit
 
-Branch: `production-hardening`
-Base branch: `main`
-Status: hardening in progress; not approved for live customer funds.
+Branch reviewed: `main`
+Status: engineering foundation is progressing; **not approved for live customer funds or public money-movement launch**.
 
-## Current verified state
+This audit records repository and CI evidence. It does not imply that hosted infrastructure, external provider accounts, regulatory permissions, production secrets, or operational procedures have been provisioned.
 
-- Next.js 15 frontend exists under `frontend/`.
-- FastAPI backend exists under `backend/`.
-- Customer registration and login endpoints exist.
-- JWT access tokens and Argon2 password hashing are implemented.
-- Wallet creation and double-entry ledger foundations exist.
-- KYC submission and customer KYC lookup endpoints exist.
-- Flutterwave checkout, provider verification and webhook handling exist.
-- Verified payment settlement posts balanced debit/credit ledger entries in one database transaction.
-- Payment settlement locks the payment row and uses a unique ledger reference to protect against duplicate webhook credits.
-- Alembic migrations cover customers, wallets, ledger accounts, transfers, ledger transactions, ledger entries, payments, KYC records, administrator accounts and customer-owned beneficiary references.
-- GitHub Actions now runs lint, Bandit, backend import checks, offline migration validation, migration application against a temporary PostgreSQL database, and database-backed tests.
-- Latest verified backend CI run: 15 tests passed; lint, Bandit, imports and migration checks passed.
-- The customer-facing dashboard still displays hard-coded sample balances, rates and transactions. It is a demo and is not connected to authenticated customer APIs.
+## Verified repository state
 
-## Remaining critical blockers
+- Next.js frontend exists under `frontend/`; FastAPI backend exists under `backend/`.
+- Customer authentication uses JWT access tokens and Argon2 password hashing. Administrator authentication is separate from customer authentication, with server-side role checks.
+- Wallet and double-entry ledger foundations exist. Payment settlement code verifies provider events and posts balanced ledger entries transactionally, with duplicate-webhook protections.
+- KYC submission/review, customer activation/suspension controls, beneficiary records, customer-scoped transfer history/detail, and administrator audit-event records exist.
+- Beneficiary records accept a partner-issued reference and last four account characters; the application does not persist full bank-account numbers. Beneficiaries are not payout-ready until a real partner verification flow is implemented.
+- Database migrations exist for the current application schema. CI validates migrations and applies them to a temporary PostgreSQL service; this is not evidence that a hosted production database has been provisioned or migrated.
+- Redis-backed atomic fixed-window rate limiting is merged on `main` for customer login, administrator login, and registration. Limits are 10/900 seconds, 5/900 seconds, and 5/3600 seconds respectively. Client IP values are SHA-256 hashed in Redis keys.
+- In production, the rate limiter fails closed with HTTP 503 if Redis is unavailable or not configured. In non-production it fails open. The middleware does not trust arbitrary `X-Forwarded-For` values.
+- Post-merge GitHub Actions run 53029861503 completed successfully: frontend build/type checks and backend quality/security/import checks, migration validation, temporary-PostgreSQL migration application, and automated tests all passed.
+- The customer dashboard still contains demo/sample financial data and is not yet a live authenticated customer experience.
 
-1. **Real database migration safety.** The initial migration has been tested against a clean temporary PostgreSQL database, not the existing hosted database. Inspect the real database and migration history, take and verify a backup, then decide whether a baseline or a reviewed migration is appropriate. Do not blindly run the initial migration against an existing database.
-2. **Transfers and payouts are incomplete.** Customer-owned beneficiary management and authenticated, customer-scoped transfer history/detail endpoints are now implemented. It stores a payout partner's beneficiary reference and only the last four account characters; it does not store full bank-account details. Beneficiaries remain unverified until a real partner verification flow exists. There is still no trusted live FX quote source, transfer initiation, payout-provider orchestration, settlement, reconciliation, retry or reversal workflow. A ledger debit alone must never be treated as a completed payout.
-3. **Admin and compliance operations are partially implemented.** Separate administrator authentication, role checks, KYC/AML review, customer activation/suspension controls and audit-event records exist on the hardening branch. MFA, rate limiting, maker-checker approvals and tamper-evident audit retention remain outstanding. Audit-event rows are not yet technically immutable.
-4. **Frontend is demo-only.** Replace all sample balances, exchange rates and transaction history with authenticated API data. Add registration, login, session handling, wallet funding, beneficiary and transfer flows only when their backend endpoints are complete.
-5. **Payment-provider launch verification.** Automated tests use a fake provider response. Complete Flutterwave sandbox end-to-end tests, webhook delivery tests, reconciliation and settlement checks using provider-approved credentials before enabling live payments.
-6. **Operational security and resilience.** Add rate limiting, abuse controls, account recovery and email verification, monitoring/alerting, backup/restore drills, dependency update policy, incident response and deployment rollback checks.
-7. **Performance and accounting review.** Optimise wallet balance/history queries, add pagination, and independently review accounting invariants, concurrency, chargebacks, reversals and reconciliation.
+## Current critical blockers
 
-## Release gates
+1. **Hosted database and migration governance.** A dedicated Remit Neon project has not been provisioned. Do not assume a production database exists. Before applying migrations to any real database, inspect its schema and migration history, take and verify a backup, and approve a reviewed migration plan. Never blindly run an initial migration against an existing database.
+2. **Administrator MFA and privileged-action controls.** MFA is not implemented. Maker-checker approval for sensitive actions and technically tamper-evident audit retention are also outstanding. Audit-event rows should not be described as immutable.
+3. **Trusted proxy configuration.** Rate limiting currently uses the request client address and intentionally ignores untrusted forwarding headers. Before production, configure the hosting proxy trust boundary and verify the application receives the correct client IP. Do not simply trust arbitrary forwarded headers.
+4. **Transfer and payout lifecycle.** There is no complete approved-provider orchestration for beneficiary verification, trusted live FX quotes, transfer initiation, payout, settlement, reconciliation, retries, reversals, or exception handling. A ledger debit must never be represented as a completed payout.
+5. **Frontend integration.** Remove demo balances, rates, and transaction records. Connect screens to authenticated, customer-scoped APIs and implement complete session/error states only as backend capabilities become available.
+6. **Payment-provider verification.** Complete provider sandbox end-to-end tests, webhook delivery and signature checks, reconciliation, duplicate-event handling, and settlement verification with provider-approved credentials. Live payments must remain disabled until these gates pass.
+7. **Operational resilience.** Production monitoring, alerting, backup/restore drills, incident response, deployment rollback, dependency patching, secrets management, and capacity testing require implementation and verification.
+8. **Security and compliance approval.** Independent security review, KYC/AML and sanctions-screening operations, partner contracts, jurisdiction-specific legal/regulatory authorisations, and documented operating procedures are required before live money movement.
+9. **Repository governance.** Main-branch protection was observed disabled during the previous repository inspection. Enable required pull-request reviews and successful CI checks before relying on protected-branch controls.
 
-- No real customer funds until legal/regulatory authorisation, partner contracts, KYC/AML and sanctions screening, independent security review and operating procedures are approved.
-- Keep live payment collection disabled until provider credentials, webhook configuration, reconciliation, ledger posting and end-to-end sandbox tests pass.
-- Never commit credentials, customer data, production database URLs or private keys.
-- Never reset or replace an existing production database. Use reviewed migrations and verified backups.
-- Keep `main` unchanged until the pull request has been reviewed and explicitly approved for merge.
+## Release rules
 
-## Next implementation sequence
+- Keep real-money transfers and live payment collection disabled until every relevant technical, provider, operational, legal, regulatory, and partner gate is approved.
+- Never commit credentials, customer data, production database URLs, or private keys.
+- Never reset or replace a production database. Use reviewed migrations and verified backups.
+- Do not claim a production launch based only on a successful frontend build or CI run.
+- Distinguish code merged, checks passed, infrastructure provisioned, provider integration verified, and production deployment verified as separate states.
 
-1. Safely inspect the existing hosted database and establish its migration baseline.
-2. Build admin authentication, role permissions, KYC/AML review and customer activation controls.
-3. Connect beneficiary references to an approved payout partner's verification API, then implement trusted FX quotes and idempotent transfer initiation.
-4. Integrate an approved payout partner, then add settlement, reconciliation, retry and reversal workflows.
-5. Connect the frontend to real authenticated APIs and remove all demo data.
-6. Complete staging end-to-end tests, security review, backup/restore and deployment smoke tests.
-7. Obtain required legal, regulatory and partner approvals before any live launch.
+## Recommended implementation sequence
 
+1. Continue database-independent security and reliability work, while keeping hosted database provisioning deferred until it is available.
+2. Design and implement administrator MFA with encrypted TOTP secrets, recovery-code hashing, replay protection, safe enrolment, and recovery procedures; add migration and tests without risking administrator lockout.
+3. Add maker-checker approval and tamper-evident audit controls for privileged operations.
+4. Configure and test trusted proxy/client-IP handling for the eventual hosting environment.
+5. Complete provider sandbox workflows, trusted FX, beneficiary verification, idempotent transfer orchestration, payout, reconciliation, retries, and reversals.
+6. Replace frontend demo data with authenticated backend data and end-to-end session flows.
+7. Provision staging/production infrastructure, inspect database state, verify backups, apply reviewed migrations, and perform restore and deployment smoke tests.
+8. Complete independent security review and obtain required legal, regulatory, and partner approvals before enabling live funds.
 
-## Administrator and compliance stage
+## Existing administrator and compliance capabilities
 
-Added a separate administrator identity table and a separate JWT token type. Customer access tokens are rejected by administrator routes. Administrator roles are checked server-side. The compliance API now supports paginated KYC queue review, KYC/AML decisions, and customer status changes. Customer activation is blocked unless KYC is approved, AML is clear, and the customer's email is verified. Administrator actions create audit-event records.
+A separate administrator identity table and JWT token type are present. Customer access tokens are rejected by administrator routes. Administrator roles are checked server-side. Compliance APIs support paginated KYC queue review, KYC/AML decisions, and customer status changes. Customer activation is blocked unless KYC is approved, AML is clear, and email verification is complete. Administrator actions create audit-event records.
 
-The first administrator is provisioned through the controlled `backend/scripts/create_admin.py` command using environment variables from a trusted deployment shell. There is intentionally no public administrator-registration endpoint.
+The first administrator is provisioned through the controlled `backend/scripts/create_admin.py` command using environment variables from a trusted deployment shell. There is no public administrator-registration endpoint. Do not run the bootstrap command against a production database until its schema and migration history are verified and a backup is confirmed.
 
-This stage is code-complete on the hardening branch only after CI passes. The new migration `20261222_0002` must be reviewed against the actual hosted database and applied only after a verified backup and migration-history inspection. Do not run the bootstrap script against production until the migration is safely applied and the database is confirmed.
+## Existing beneficiary and transfer read capabilities
 
-Remaining launch blockers include verified email delivery, MFA for administrators, rate limiting and login-abuse controls, stronger tamper-evident audit retention, beneficiary and payout workflows, authenticated frontend integration, provider sandbox reconciliation, operational recovery testing, independent security review, and legal/regulatory approvals. No real funds should be accepted until these are complete.
-
-## Beneficiary management stage
-
-Added authenticated create, list and deactivate endpoints under `/beneficiaries`. These endpoints require an active, email-verified customer with approved KYC and clear AML status. Beneficiary records are scoped to their owning customer. The API accepts a partner-issued beneficiary reference and the final four account characters only; it does not accept or persist full bank-account numbers. The beneficiary migration is `20261222_0003` and must be reviewed against the hosted database before application. Partner verification is not implemented, so new beneficiaries are unverified and must not be used for payouts yet.
+Authenticated beneficiary create, list, and deactivate endpoints are present. Access is restricted to active, email-verified customers with approved KYC and clear AML status. Beneficiary records are scoped to their owning customer. The API stores a partner-issued beneficiary reference and the final four account characters only. Partner-side verification is not implemented, so beneficiaries must not yet be used for payouts.
 
 Customer transfer history is available through paginated `GET /transfers` and customer-owned `GET /transfers/{transfer_id}` endpoints. These are read-only status endpoints; they do not initiate or settle a payout.
+
+## Rate-limiting implementation notes
+
+The Redis-backed rate limiter is merged on `main`. It applies to `POST /auth/login`, `POST /admin/login`, and `POST /auth/register`. Redis is initialized and checked through the FastAPI lifespan. Production fails closed when Redis is missing or unavailable; non-production fails open. The limiter does not consume request bodies and does not trust arbitrary `X-Forwarded-For` headers. Production readiness still depends on provisioning Redis and configuring a verified trusted-proxy boundary.
