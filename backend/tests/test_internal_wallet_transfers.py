@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
 
@@ -49,7 +50,7 @@ def test_transfer_response_exposes_public_ids_not_internal_customer_ids():
         amount=Decimal("5.00"),
         currency="USD",
         status="completed",
-        created_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
+        created_at=datetime.now(UTC),
         completed_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
     )
     payload = response.model_dump()
