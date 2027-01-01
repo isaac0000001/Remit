@@ -36,6 +36,21 @@ async def test_create_merchant_starts_pending_kyb_and_normalizes_country():
 
 
 @pytest.mark.anyio
+async def test_create_merchant_rejects_non_ascii_country_code():
+    db = MagicMock()
+    owner = SimpleNamespace(id=uuid4(), status=CustomerStatus.ACTIVE)
+
+    with pytest.raises(HTTPException) as error:
+        await create_merchant(
+            db, owner, legal_name="Example Ltd",
+            display_name="Example", country="ＮＧ",
+        )
+
+    assert error.value.status_code == 400
+    db.add.assert_not_called()
+
+
+@pytest.mark.anyio
 async def test_inactive_customer_cannot_create_merchant():
     db = MagicMock()
     owner = SimpleNamespace(id=uuid4(), status=CustomerStatus.PENDING)
@@ -47,6 +62,23 @@ async def test_inactive_customer_cannot_create_merchant():
         )
 
     assert error.value.status_code == 403
+    db.add.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_inactive_owner_cannot_issue_api_key():
+    db = MagicMock()
+    db.execute = AsyncMock(
+        return_value=SimpleNamespace(scalar_one_or_none=lambda: None)
+    )
+
+    with pytest.raises(HTTPException) as error:
+        await issue_api_key(
+            db, uuid4(), uuid4(), environment="test",
+            scopes=["checkout:create"],
+        )
+
+    assert error.value.status_code == 404
     db.add.assert_not_called()
 
 
