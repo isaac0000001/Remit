@@ -14,6 +14,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
 from app.models import Base
+
+
 def utc_now():
     return datetime.now(UTC)
 
