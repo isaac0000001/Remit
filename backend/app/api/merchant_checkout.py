@@ -14,7 +14,14 @@ from app.api.merchant_dependencies import MerchantApiPrincipal, require_merchant
 from app.config import settings
 from app.database import get_db
 from app.merchant_models import MerchantCheckout
-from app.models import AccountType, EntryDirection, LedgerAccount, LedgerEntry, LedgerStatus, LedgerTransaction
+from app.models import (
+    AccountType,
+    EntryDirection,
+    LedgerAccount,
+    LedgerEntry,
+    LedgerStatus,
+    LedgerTransaction,
+)
 from app.services.flutterwave import FlutterwaveService
 
 router = APIRouter(prefix="/merchant/v1/checkouts", tags=["Merchant Checkout"])
