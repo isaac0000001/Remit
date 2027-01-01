@@ -13,6 +13,7 @@ const navigation = [
   { href: "/wallet-transfer", label: "Remit Instant", icon: ArrowLeftRight },
   { href: "/transactions", label: "Activity", icon: Activity },
   { heading: "EXPLORE REMIT" },
+  { href: "/products", label: "All Remit products", icon: Blocks },
   { href: "/rates", label: "Exchange rates", icon: Globe2 },
   { href: "/settings", label: "Preferences & security", icon: Settings },
   { href: "/admin", label: "Operations centre", icon: ShieldCheck },
