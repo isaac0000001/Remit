@@ -1,7 +1,10 @@
 import pytest
 from pydantic import ValidationError
 
-from app.api.merchant_refunds import RefundCreate
+from decimal import Decimal
+from uuid import uuid4
+
+from app.api.merchant_refunds import RefundCreate, RefundResponse
 
 
 def test_refund_request_requires_positive_amount_and_reason():
@@ -27,3 +30,19 @@ def test_refund_request_requires_positive_amount_and_reason():
 def test_refund_request_rejects_invalid_values(payload):
     with pytest.raises(ValidationError):
         RefundCreate(**payload)
+
+
+
+def test_refund_response_keeps_persisted_reference():
+    reference = "RMT-REF-ABC123"
+    response = RefundResponse(
+        refund_id=uuid4(),
+        refund_ref=reference,
+        checkout_id=uuid4(),
+        amount=Decimal("10.00"),
+        currency="USD",
+        reason="Customer requested cancellation",
+        status="requested",
+    )
+
+    assert response.refund_ref == reference
