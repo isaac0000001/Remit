@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,9 +21,25 @@ class RefundReviewDecision(BaseModel):
     decision: Literal["approve", "reject"]
     reason: str = Field(min_length=5, max_length=500)
 
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 5:
+            raise ValueError("A meaningful review reason of at least five characters is required.")
+        return cleaned
+
 
 class RefundAuthorization(BaseModel):
     reason: str = Field(min_length=5, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 5:
+            raise ValueError("A meaningful authorization reason of at least five characters is required.")
+        return cleaned
 
 
 async def write_refund_audit(
