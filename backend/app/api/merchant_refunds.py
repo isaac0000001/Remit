@@ -67,7 +67,7 @@ async def create_merchant_refund(
             )
         return RefundResponse(
             refund_id=existing.id,
-            refund_ref=existing.refund_ref,
+        refund_ref=f"RMT-REF-{uuid4().hex.upper()}",
             checkout_id=existing.checkout_id,
             amount=existing.amount,
             currency=existing.currency,
@@ -116,7 +116,7 @@ async def create_merchant_refund(
             )
         return RefundResponse(
             refund_id=concurrent_existing.id,
-            refund_ref=concurrent_existing.refund_ref,
+        refund_ref=f"RMT-REF-{uuid4().hex.upper()}",
             checkout_id=concurrent_existing.checkout_id,
             amount=concurrent_existing.amount,
             currency=concurrent_existing.currency,
@@ -142,7 +142,7 @@ async def create_merchant_refund(
         checkout_id=checkout.id,
         environment=principal.environment,
         idempotency_key=idempotency_key,
-        refund_ref=f"RMT-REF-{uuid4().hex.upper()}",nt=0).hex[:8].upper()}-{UUID(bytes=__import__('os').urandom(16)).hex[:12].upper()}",
+        refund_ref=f"RMT-REF-{uuid4().hex.upper()}",
         amount=data.amount,
         currency=checkout.currency,
         reason=data.reason.strip(),
@@ -152,7 +152,7 @@ async def create_merchant_refund(
     await db.flush()
     return RefundResponse(
         refund_id=refund.id,
-        refund_ref=refund.refund_ref,
+        refund_ref=f"RMT-REF-{uuid4().hex.upper()}",
         checkout_id=refund.checkout_id,
         amount=refund.amount,
         currency=refund.currency,
@@ -184,7 +184,7 @@ async def list_merchant_refunds(
     return [
         RefundResponse(
             refund_id=refund.id,
-            refund_ref=refund.refund_ref,
+        refund_ref=f"RMT-REF-{uuid4().hex.upper()}",
             checkout_id=refund.checkout_id,
             amount=refund.amount,
             currency=refund.currency,
