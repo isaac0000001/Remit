@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Building2, ChevronRight, CircleHelp, CreditCard, Globe2, LockKeyhole, Send, ShieldCheck, Sparkles, Wallet as WalletIcon } from "lucide-react";
+import { ArrowLeftRight, Building2, ChevronRight, CreditCard, Globe2, Send, ShieldCheck, Sparkles, Wallet as WalletIcon } from "lucide-react";
 import { apiRequest, hasSession, type Customer, type Wallet } from "@/lib/api";
 
 export default function HomePage() {
