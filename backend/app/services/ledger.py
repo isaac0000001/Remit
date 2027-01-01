@@ -214,6 +214,23 @@ class LedgerService:
                     detail="One or more ledger accounts do not exist",
                 )
 
+            # Re-check the reference after acquiring account locks. Two
+            # concurrent retries can both observe no transaction before the
+            # lock; the second must reuse the first committed posting.
+            raced_result = await db.execute(
+                select(LedgerTransaction)
+                .where(LedgerTransaction.reference == reference)
+                .with_for_update()
+            )
+            raced_transaction = raced_result.scalar_one_or_none()
+            if raced_transaction is not None:
+                if raced_transaction.status == LedgerStatus.POSTED:
+                    return raced_transaction
+                raise HTTPException(
+                    status_code=409,
+                    detail="Ledger reference already exists",
+                )
+
             for entry in entries:
 
                 account = accounts[entry["account_id"]]
