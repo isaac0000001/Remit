@@ -94,3 +94,41 @@ class MerchantCheckout(Base):
     provider_transaction_id: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class MerchantRefund(Base):
+    """Merchant refund request; provider execution is deliberately separate."""
+
+    __tablename__ = "merchant_refunds"
+
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_merchant_refund_amount_positive"),
+        CheckConstraint("length(currency) = 3", name="ck_merchant_refund_currency_length"),
+        CheckConstraint(
+            "environment IN ('test', 'live')",
+            name="ck_merchant_refund_environment",
+        ),
+        CheckConstraint(
+            "status IN ('requested', 'approved', 'rejected', 'processing', 'succeeded', 'failed')",
+            name="ck_merchant_refund_status",
+        ),
+        UniqueConstraint(
+            "merchant_id",
+            "environment",
+            "idempotency_key",
+            name="uq_merchant_refund_idempotency",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    merchant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("merchants.id"), nullable=False, index=True)
+    checkout_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("merchant_checkouts.id"), nullable=False, index=True)
+    environment: Mapped[str] = mapped_column(String(4), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    refund_ref: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="requested", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
