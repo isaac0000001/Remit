@@ -82,11 +82,12 @@ async def make_wallet(session, customer, currency="EUR"):
     return wallet, account
 
 
-async def fund_wallet(session, wallet_account, amount):
-    # Capture scalar attributes before committing: SQLAlchemy expires ORM state
-    # on commit, and reading it afterwards would trigger implicit async I/O.
+async def fund_wallet(session, wallet_account_id, amount):
+    # Re-load by primary key: service commits may expire ORM instances held by
+    # the caller, so the helper must not read attributes from a stale instance.
+    wallet_account = await session.get(LedgerAccount, wallet_account_id)
+    assert wallet_account is not None
     currency = wallet_account.currency
-    wallet_account_id = wallet_account.id
     clearing = LedgerAccount(
         account_code=f"TEST:CLEARING:{uuid.uuid4().hex}",
         account_type=AccountType.PAYMENT_CLEARING,
@@ -158,6 +159,7 @@ async def test_insufficient_funds_leaves_recoverable_pending_transfer(db_session
     sender = await make_customer(db_session, "sender")
     recipient = await make_customer(db_session, "recipient")
     sender_wallet, sender_account = await make_wallet(db_session, sender)
+    sender_account_id = sender_account.id
     recipient_wallet, _ = await make_wallet(db_session, recipient)
 
     with pytest.raises(HTTPException) as error:
@@ -177,7 +179,7 @@ async def test_insufficient_funds_leaves_recoverable_pending_transfer(db_session
     assert pending.status == "pending"
     assert await db_session.scalar(select(func.count()).select_from(LedgerTransaction)) == 0
 
-    await fund_wallet(db_session, sender_account, Decimal("20.00"))
+    await fund_wallet(db_session, sender_account_id, Decimal("20.00"))
     retried = await create_internal_transfer(
         db_session, sender,
         recipient_remit_id=remit_id_for(recipient.id),
