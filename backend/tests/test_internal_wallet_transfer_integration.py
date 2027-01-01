@@ -171,6 +171,8 @@ async def test_insufficient_funds_leaves_recoverable_pending_transfer(db_session
             idempotency_key="internal-transfer-retry",
         )
     assert error.value.status_code == 409
+    # Reset the session after the expected ledger rejection before retrying.
+    await db_session.rollback()
 
     pending_result = await db_session.execute(
         select(InternalWalletTransfer).where(InternalWalletTransfer.idempotency_key == "internal-transfer-retry")
