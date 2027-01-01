@@ -112,7 +112,7 @@ async def test_internal_transfer_posts_balanced_entries_and_is_idempotent(db_ses
     recipient = await make_customer(db_session, "recipient")
     sender_wallet, sender_account = await make_wallet(db_session, sender)
     recipient_wallet, recipient_account = await make_wallet(db_session, recipient)
-    await fund_wallet(db_session, sender_account, Decimal("100.00"))
+    await fund_wallet(db_session, sender_account.id, Decimal("100.00"))
 
     transfer = await create_internal_transfer(
         db_session, sender,
@@ -199,7 +199,7 @@ async def test_idempotency_key_cannot_be_reused_for_different_amount(db_session)
     recipient = await make_customer(db_session, "recipient")
     sender_wallet, sender_account = await make_wallet(db_session, sender)
     await make_wallet(db_session, recipient)
-    await fund_wallet(db_session, sender_account, Decimal("50.00"))
+    await fund_wallet(db_session, sender_account.id, Decimal("50.00"))
 
     await create_internal_transfer(
         db_session, sender,
