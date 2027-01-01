@@ -112,6 +112,8 @@ async def test_internal_transfer_posts_balanced_entries_and_is_idempotent(db_ses
     recipient = await make_customer(db_session, "recipient")
     sender_wallet, sender_account = await make_wallet(db_session, sender)
     recipient_wallet, recipient_account = await make_wallet(db_session, recipient)
+    sender_id, sender_wallet_id = sender.id, sender_wallet.id
+    recipient_id, recipient_wallet_id = recipient.id, recipient_wallet.id
     await fund_wallet(db_session, sender_account.id, Decimal("100.00"))
 
     transfer = await create_internal_transfer(
@@ -132,7 +134,7 @@ async def test_internal_transfer_posts_balanced_entries_and_is_idempotent(db_ses
     )
     assert duplicate.id == transfer.id
 
-    sender_balance = await LedgerService.get_wallet_balance(db_session, sender.id, sender_wallet.id)
+    sender_balance = await LedgerService.get_wallet_balance(db_session, sender_id, sender_wallet_id)
     recipient_balance = await LedgerService.get_wallet_balance(db_session, recipient_id, recipient_wallet_id)
     assert sender_balance["balance"] == Decimal("75.00000000")
     assert recipient_balance["balance"] == Decimal("25.00000000")
