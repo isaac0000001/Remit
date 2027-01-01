@@ -33,3 +33,8 @@ def test_refund_authorization_requires_a_reason():
 def test_refund_authorization_rejects_blank_reason():
     with pytest.raises(ValidationError):
         RefundAuthorization(reason="     ")
+
+
+def test_refund_review_rejects_whitespace_only_reason():
+    with pytest.raises(ValidationError):
+        RefundReviewDecision(decision="approve", reason="     ")
