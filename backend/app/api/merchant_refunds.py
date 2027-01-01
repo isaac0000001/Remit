@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -40,6 +41,10 @@ class RefundResponse(BaseModel):
     currency: str
     reason: str
     status: str
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    reviewed_at: datetime | None = None
+    authorized_at: datetime | None = None
 
 
 @router.post("", response_model=RefundResponse, status_code=status.HTTP_201_CREATED)
@@ -89,6 +94,10 @@ async def create_merchant_refund(
             currency=existing.currency,
             reason=existing.reason,
             status=existing.status,
+            created_at=existing.created_at,
+            updated_at=existing.updated_at,
+            reviewed_at=existing.reviewed_at,
+            authorized_at=existing.authorized_at,
         )
 
     checkout_result = await db.execute(
@@ -138,6 +147,10 @@ async def create_merchant_refund(
             currency=concurrent_existing.currency,
             reason=concurrent_existing.reason,
             status=concurrent_existing.status,
+            created_at=concurrent_existing.created_at,
+            updated_at=concurrent_existing.updated_at,
+            reviewed_at=concurrent_existing.reviewed_at,
+            authorized_at=concurrent_existing.authorized_at,
         )
 
     reserved_result = await db.execute(
@@ -174,6 +187,10 @@ async def create_merchant_refund(
         currency=refund.currency,
         reason=refund.reason,
         status=refund.status,
+        created_at=refund.created_at,
+        updated_at=refund.updated_at,
+        reviewed_at=refund.reviewed_at,
+        authorized_at=refund.authorized_at,
     )
 
 
@@ -206,6 +223,45 @@ async def list_merchant_refunds(
             currency=refund.currency,
             reason=refund.reason,
             status=refund.status,
+            created_at=refund.created_at,
+            updated_at=refund.updated_at,
+            reviewed_at=refund.reviewed_at,
+            authorized_at=refund.authorized_at,
         )
         for refund in result.scalars().all()
     ]
+
+
+@router.get("/{refund_id}", response_model=RefundResponse)
+async def get_merchant_refund(
+    refund_id: UUID,
+    principal: Annotated[
+        MerchantApiPrincipal,
+        Depends(require_merchant_scope("refunds:read", expected_environment="live")),
+    ],
+    db: DatabaseSession,
+):
+    """Return one refund's lifecycle to its owning merchant only."""
+    result = await db.execute(
+        select(MerchantRefund).where(
+            MerchantRefund.id == refund_id,
+            MerchantRefund.merchant_id == principal.merchant_id,
+            MerchantRefund.environment == principal.environment,
+        )
+    )
+    refund = result.scalar_one_or_none()
+    if refund is None:
+        raise HTTPException(status_code=404, detail="Merchant refund not found.")
+    return RefundResponse(
+        refund_id=refund.id,
+        refund_ref=refund.refund_ref,
+        checkout_id=refund.checkout_id,
+        amount=refund.amount,
+        currency=refund.currency,
+        reason=refund.reason,
+        status=refund.status,
+        created_at=refund.created_at,
+        updated_at=refund.updated_at,
+        reviewed_at=refund.reviewed_at,
+        authorized_at=refund.authorized_at,
+    )
