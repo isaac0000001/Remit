@@ -13,7 +13,7 @@ from app.merchant_models import Merchant, MerchantCheckout, MerchantRefund
 
 router = APIRouter(prefix="/merchant/v1/refunds", tags=["Merchant Refunds"])
 DatabaseSession = Annotated[AsyncSession, Depends(get_db)]
-RESERVED_REFUND_STATUSES = ("requested", "approved", "processing", "succeeded")
+RESERVED_REFUND_STATUSES = ("requested", "approved", "authorized", "processing", "succeeded")
 
 
 class RefundCreate(BaseModel):
