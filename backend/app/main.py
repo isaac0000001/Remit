@@ -16,8 +16,8 @@ from app.api.beneficiaries import router as beneficiaries_router
 from app.api.compliance import router as compliance_router
 from app.api.crm import router as crm_router
 from app.api.ledger import router as ledger_router
-from app.api.merchants import router as merchants_router
 from app.api.merchant_checkout import router as merchant_checkout_router
+from app.api.merchants import router as merchants_router
 from app.api.payments import router as payments_router
 from app.api.transfers import router as transfers_router
 from app.config import get_settings
@@ -408,6 +408,8 @@ app.include_router(compliance_router)
 app.include_router(ledger_router)
 
 app.include_router(merchants_router)
+
+app.include_router(merchant_checkout_router, prefix=API_PREFIX)
 
 app.include_router(payments_router)
 
