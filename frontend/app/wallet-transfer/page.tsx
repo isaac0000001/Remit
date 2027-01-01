@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, CheckCircle2, Copy, ShieldCheck } from "lucide-react";
 import { apiRequest, hasSession, type Wallet } from "@/lib/api";
+import "./instant.css";
 
 type Transfer = {
   id: string;
@@ -117,7 +118,8 @@ export default function WalletTransferPage() {
   }
 
   return <>
-    <div className="page-heading"><div><h2>Remit-to-Remit</h2><p>Send funds instantly to another eligible Remit customer.</p></div></div>
+    <div className="page-heading instant-heading"><div><p className="admin-eyebrow">REMIT INSTANT</p><h2>Move money, directly.</h2><p>Send funds to another eligible Remit customer using their unique Remit ID.</p></div><span className="instant-live-label"><span /> Internal transfers</span></div>
+    <section className="instant-hero"><div><span className="instant-kicker">PERSON-TO-PERSON PAYMENTS</span><h3>Your people. Your money. One Remit network.</h3><p>Transfer between eligible Remit customers with clear confirmation and ledger-backed posting.</p></div><div className="instant-hero-mark"><ArrowLeftRight size={34} /></div></section>
     {loading && <section className="card content-card"><p className="muted">Loading your Remit transfer account…</p></section>}
     {!loading && error && <p className="form-error" role="alert"><Link href="/login">Sign in</Link> · {error}</p>}
     {!loading && remitId && <>
