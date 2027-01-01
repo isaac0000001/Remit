@@ -147,6 +147,10 @@ async def create_merchant_refund(
             currency=concurrent_existing.currency,
             reason=concurrent_existing.reason,
             status=concurrent_existing.status,
+            created_at=concurrent_existing.created_at,
+            updated_at=concurrent_existing.updated_at,
+            reviewed_at=concurrent_existing.reviewed_at,
+            authorized_at=concurrent_existing.authorized_at,
         )
 
     reserved_result = await db.execute(
