@@ -15,6 +15,7 @@ from app.config import settings
 from app.models import Base
 from app.merchant_models import Merchant, MerchantApiKey, MerchantCheckout  # noqa: F401
 from app.payment_models import Payment  # noqa: F401
+from app.internal_transfer_models import InternalWalletTransfer  # noqa: F401
 
 config = context.config
 
