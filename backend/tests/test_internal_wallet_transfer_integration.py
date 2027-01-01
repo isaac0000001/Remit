@@ -183,6 +183,7 @@ async def test_insufficient_funds_leaves_recoverable_pending_transfer(db_session
         select(InternalWalletTransfer).where(InternalWalletTransfer.idempotency_key == "internal-transfer-retry")
     )
     pending = pending_result.scalar_one()
+    pending_id = pending.id
     assert pending.status == "pending"
     assert await db_session.scalar(select(func.count()).select_from(LedgerTransaction)) == 0
 
@@ -196,9 +197,9 @@ async def test_insufficient_funds_leaves_recoverable_pending_transfer(db_session
         amount=Decimal("10.00"),
         idempotency_key="internal-transfer-retry",
     )
-    assert retried.id == pending.id
+    assert retried.id == pending_id
     assert retried.status == "completed"
-    recipient_balance = await LedgerService.get_wallet_balance(db_session, recipient.id, recipient_wallet.id)
+    recipient_balance = await LedgerService.get_wallet_balance(db_session, recipient_id, recipient_wallet_id)
     assert recipient_balance["balance"] == Decimal("10.00000000")
 
 
