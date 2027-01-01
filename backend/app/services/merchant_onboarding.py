@@ -20,6 +20,7 @@ ALLOWED_MERCHANT_SCOPES = frozenset(
         "checkout:read",
         "payments:read",
         "refunds:create",
+        "refunds:read",
         "webhooks:read",
         "balance:read",
     }
