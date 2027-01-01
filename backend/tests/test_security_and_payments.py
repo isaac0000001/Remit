@@ -78,7 +78,7 @@ def test_all_backend_models_are_registered_for_migrations():
     from app.compliance_models import KYCRecord  # noqa: F401
     from app.crm_models import SupportCase, SupportCaseEvent, SupportCaseNote  # noqa: F401
     from app.models import Base
-    from app.merchant_models import Merchant, MerchantApiKey  # noqa: F401
+    from app.merchant_models import Merchant, MerchantApiKey, MerchantCheckout  # noqa: F401
     from app.payment_models import Payment  # noqa: F401
 
     expected_tables = {
@@ -98,6 +98,7 @@ def test_all_backend_models_are_registered_for_migrations():
         "support_case_notes",
         "merchants",
         "merchant_api_keys",
+        "merchant_checkouts",
     }
 
     assert set(Base.metadata.tables) == expected_tables

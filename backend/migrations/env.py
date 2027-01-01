@@ -13,7 +13,7 @@ from app.compliance_models import KYCRecord  # noqa: F401
 from app.crm_models import SupportCase, SupportCaseEvent, SupportCaseNote  # noqa: F401
 from app.config import settings
 from app.models import Base
-from app.merchant_models import Merchant, MerchantApiKey  # noqa: F401
+from app.merchant_models import Merchant, MerchantApiKey, MerchantCheckout  # noqa: F401
 from app.payment_models import Payment  # noqa: F401
 
 config = context.config
