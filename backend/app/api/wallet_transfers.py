@@ -1,4 +1,5 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,10 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.auth import get_current_customer
 from app.database import get_db
 from app.internal_transfer_models import InternalWalletTransfer
-from app.internal_transfer_schemas import InternalWalletTransferCreate, InternalWalletTransferResponse
+from app.internal_transfer_schemas import (
+    InternalWalletTransferCreate,
+    InternalWalletTransferResponse,
+)
 from app.models import Customer
 from app.services.internal_transfers import create_internal_transfer, remit_id_for
-
 router = APIRouter(prefix="/wallet-transfers", tags=["Internal Wallet Transfers"])
 CurrentCustomer = Annotated[Customer, Depends(get_current_customer)]
 DatabaseSession = Annotated[AsyncSession, Depends(get_db)]
