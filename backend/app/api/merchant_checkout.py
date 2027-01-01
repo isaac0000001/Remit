@@ -202,6 +202,7 @@ async def merchant_flutterwave_webhook(
             detail="Payment verification did not match the merchant checkout.",
         )
 
+    await db.rollback()
     async with db.begin():
         locked_result = await db.execute(
             select(MerchantCheckout)
