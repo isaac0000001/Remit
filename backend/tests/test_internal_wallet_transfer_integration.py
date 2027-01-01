@@ -83,10 +83,14 @@ async def make_wallet(session, customer, currency="EUR"):
 
 
 async def fund_wallet(session, wallet_account, amount):
+    # Capture scalar attributes before committing: SQLAlchemy expires ORM state
+    # on commit, and reading it afterwards would trigger implicit async I/O.
+    currency = wallet_account.currency
+    wallet_account_id = wallet_account.id
     clearing = LedgerAccount(
         account_code=f"TEST:CLEARING:{uuid.uuid4().hex}",
         account_type=AccountType.PAYMENT_CLEARING,
-        currency=wallet_account.currency,
+        currency=currency,
         is_active=True,
     )
     session.add(clearing)
@@ -95,8 +99,8 @@ async def fund_wallet(session, wallet_account, amount):
         session,
         f"TEST:FUND:{uuid.uuid4().hex}",
         [
-            {"account_id": clearing.id, "direction": "debit", "amount": amount, "currency": wallet_account.currency},
-            {"account_id": wallet_account.id, "direction": "credit", "amount": amount, "currency": wallet_account.currency},
+            {"account_id": clearing.id, "direction": "debit", "amount": amount, "currency": currency},
+            {"account_id": wallet_account_id, "direction": "credit", "amount": amount, "currency": currency},
         ],
     )
 
