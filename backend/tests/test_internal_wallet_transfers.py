@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.internal_transfer_schemas import InternalWalletTransferCreate
+from app.internal_transfer_schemas import InternalWalletTransferCreate, InternalWalletTransferResponse
 from app.services.internal_transfers import customer_id_from_remit_id, remit_id_for
 
 
@@ -38,3 +38,22 @@ def test_transfer_schema_requires_positive_amount_and_valid_remit_id():
             sender_wallet_id=uuid4(),
             amount=Decimal("0"),
         )
+
+
+
+def test_transfer_response_exposes_public_ids_not_internal_customer_ids():
+    response = InternalWalletTransferResponse(
+        id=uuid4(),
+        sender_remit_id="RM" + "A" * 32,
+        recipient_remit_id="RM" + "B" * 32,
+        amount=Decimal("5.00"),
+        currency="USD",
+        status="completed",
+        created_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
+        completed_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
+    )
+    payload = response.model_dump()
+    assert "sender_customer_id" not in payload
+    assert "recipient_customer_id" not in payload
+    assert "sender_wallet_id" not in payload
+    assert "recipient_wallet_id" not in payload
