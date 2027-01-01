@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.merchant_dependencies import MerchantApiPrincipal, require_merchant_scope
 from app.database import get_db
-from app.merchant_models import MerchantCheckout, MerchantRefund
+from app.merchant_models import Merchant, MerchantCheckout, MerchantRefund
 
 router = APIRouter(prefix="/merchant/v1/refunds", tags=["Merchant Refunds"])
 DatabaseSession = Annotated[AsyncSession, Depends(get_db)]
@@ -46,6 +46,14 @@ async def create_merchant_refund(
         str, Header(alias="Idempotency-Key", min_length=8, max_length=100)
     ],
 ):
+    # Serialize refund creation per merchant so idempotency remains safe
+    # even when concurrent requests target different checkouts.
+    await db.execute(
+        select(Merchant)
+        .where(Merchant.id == principal.merchant_id)
+        .with_for_update()
+    )
+
     existing_result = await db.execute(
         select(MerchantRefund).where(
             MerchantRefund.merchant_id == principal.merchant_id,
