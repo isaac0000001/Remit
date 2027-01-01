@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -107,7 +107,7 @@ async def create_internal_transfer(
             amount=amount,
             currency=sender_wallet.currency,
             idempotency_key=idempotency_key,
-            ledger_reference=f"IWT:{UUID(int=__import__('uuid').uuid4().int)}",
+            ledger_reference=f"IWT:{uuid4()}",
             status="pending",
         )
         db.add(transfer)
