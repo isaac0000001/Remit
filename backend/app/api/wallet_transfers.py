@@ -13,6 +13,8 @@ from app.internal_transfer_schemas import (
 )
 from app.models import Customer
 from app.services.internal_transfers import create_internal_transfer, remit_id_for
+
+
 def serialize_transfer(transfer: InternalWalletTransfer) -> dict:
     return {
         "id": transfer.id,
