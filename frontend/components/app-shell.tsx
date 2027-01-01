@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sidebar">
         <Link className="logo" href="/" aria-label="REMIT home">REMIT<span>.</span></Link>
         <nav aria-label="Main navigation">
-          {navigation.map((item, index) => "heading" in item
+          {navigation.map((item) => "heading" in item
             ? <p className="nav-label" key={item.heading}>{item.heading}</p>
             : <Link className={`nav-item${pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/")) ? " active" : ""}`} href={item.href} key={item.href} aria-current={pathname === item.href ? "page" : undefined}>
                 <item.icon size={17} strokeWidth={1.9} />{item.label}
