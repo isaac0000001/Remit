@@ -54,7 +54,7 @@ async def create_merchant(
         raise HTTPException(status_code=400, detail="Invalid legal name.")
     if not display_name or len(display_name) > 120:
         raise HTTPException(status_code=400, detail="Invalid display name.")
-    if len(country) != 2 or not country.isalpha():
+    if len(country) != 2 or not country.isascii() or not country.isalpha():
         raise HTTPException(status_code=400, detail="Country must be an ISO alpha-2 code.")
 
     merchant = Merchant(
@@ -78,11 +78,14 @@ async def issue_api_key(
     scopes: list[str],
     expires_in_days: int | None = 90,
 ) -> tuple[MerchantApiKey, IssuedMerchantSecret]:
-    """Issue a merchant key; live keys require completed merchant approval."""
+    """Issue a merchant key only for an active owner; live keys require KYB approval."""
     result = await db.execute(
-        select(Merchant).where(
+        select(Merchant)
+        .join(Customer, Customer.id == Merchant.owner_customer_id)
+        .where(
             Merchant.id == merchant_id,
             Merchant.owner_customer_id == owner_customer_id,
+            Customer.status == CustomerStatus.ACTIVE,
         )
     )
     merchant = result.scalar_one_or_none()
@@ -100,7 +103,9 @@ async def issue_api_key(
         raise HTTPException(status_code=400, detail="At least one unique API scope is required.")
     if any(scope not in ALLOWED_MERCHANT_SCOPES for scope in scopes):
         raise HTTPException(status_code=400, detail="One or more API scopes are not permitted.")
-    if expires_in_days is not None and not 1 <= expires_in_days <= 365:
+    if expires_in_days is not None and (
+        isinstance(expires_in_days, bool) or not 1 <= expires_in_days <= 365
+    ):
         raise HTTPException(status_code=400, detail="Key expiry must be between 1 and 365 days.")
 
     issued = issue_merchant_secret(environment)
