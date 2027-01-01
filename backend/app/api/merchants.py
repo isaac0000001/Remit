@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import get_current_customer
 from app.database import get_db
-from app.models import Customer
 from app.merchant_models import Merchant, MerchantApiKey
+from app.models import Customer
 from app.services.merchant_onboarding import (
     ALLOWED_MERCHANT_SCOPES,
     create_merchant,
@@ -57,6 +57,8 @@ class ApiKeyIssuedResponse(BaseModel):
 
 
 class ApiKeyResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     key_id: str
     environment: str
     scopes: list[str]
