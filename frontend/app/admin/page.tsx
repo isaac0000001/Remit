@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Activity, AlertCircle, ArrowRight, ClipboardList, LogOut, RefreshCw, Search, ShieldCheck, Users } from "lucide-react";
 
 type Admin = { id: string; email: string; role: string };
@@ -149,7 +150,7 @@ export default function AdminPage() {
   return <main className="admin-wrap">
     <div className="admin-heading">
       <div><p className="admin-eyebrow">OPERATIONS CONTROL CENTRE</p><h2>Customer experience & CRM</h2><p className="muted">Signed in as {admin.email} · {admin.role.replaceAll("_", " ")}</p></div>
-      <div className="admin-toolbar"><button className="btn btn-light" onClick={() => void loadData()} disabled={busy}><RefreshCw size={15} /> Refresh</button><button className="btn btn-light" onClick={() => void signOut()}><LogOut size={15} /> Sign out</button></div>
+      <div className="admin-toolbar">{["super_admin", "finance_admin"].includes(admin.role) && <Link className="btn btn-light" href="/admin/refunds">Merchant refunds</Link>}<button className="btn btn-light" onClick={() => void loadData()} disabled={busy}><RefreshCw size={15} /> Refresh</button><button className="btn btn-light" onClick={() => void signOut()}><LogOut size={15} /> Sign out</button></div>
     </div>
     {error && <p className="admin-alert" role="alert"><AlertCircle size={16} />{error}</p>}
     {notice && <p className="admin-success">{notice}</p>}
