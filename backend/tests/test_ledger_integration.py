@@ -6,6 +6,7 @@ import pytest
 
 from app import admin_models as _admin_models  # noqa: F401
 from app import beneficiary_models as _beneficiary_models  # noqa: F401
+from app import merchant_models as _merchant_models  # noqa: F401
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
