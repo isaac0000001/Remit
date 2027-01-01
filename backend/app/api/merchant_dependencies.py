@@ -46,6 +46,9 @@ def require_merchant_scope(
             required_scope=required_scope,
             expected_environment=expected_environment,
         )
+        # Persist last_used_at before the endpoint runs; read-only merchant
+        # endpoints may otherwise close the session without committing it.
+        await db.commit()
         return MerchantApiPrincipal(
             merchant_id=merchant.id,
             key_id=key.key_id,
