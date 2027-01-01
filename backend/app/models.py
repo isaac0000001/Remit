@@ -65,6 +65,7 @@ class AccountType(str, enum.Enum):
     PAYOUT_CLEARING = "payout_clearing"
     FEE_REVENUE = "fee_revenue"
     SUSPENSE = "suspense"
+    MERCHANT_BALANCE = "merchant_balance"
 
 
 class Customer(Base):
@@ -214,6 +215,12 @@ class LedgerAccount(Base):
     wallet_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("wallets.id"),
         nullable=True,
+    )
+
+    merchant_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("merchants.id"),
+        nullable=True,
+        index=True,
     )
 
     currency: Mapped[str] = mapped_column(
