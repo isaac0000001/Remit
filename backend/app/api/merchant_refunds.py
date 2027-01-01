@@ -93,6 +93,37 @@ async def create_merchant_refund(
             detail="Only successful merchant checkouts can be refunded.",
         )
 
+    # Recheck after locking the checkout: concurrent requests using the same
+    # idempotency key may both have missed the initial lookup.
+    concurrent_result = await db.execute(
+        select(MerchantRefund).where(
+            MerchantRefund.merchant_id == principal.merchant_id,
+            MerchantRefund.environment == principal.environment,
+            MerchantRefund.idempotency_key == idempotency_key,
+        )
+    )
+    concurrent_existing = concurrent_result.scalar_one_or_none()
+    if concurrent_existing is not None:
+        same_request = (
+            concurrent_existing.checkout_id == data.checkout_id
+            and concurrent_existing.amount == data.amount
+            and concurrent_existing.reason == data.reason.strip()
+        )
+        if not same_request:
+            raise HTTPException(
+                status_code=409,
+                detail="Idempotency key was already used for a different refund.",
+            )
+        return RefundResponse(
+            refund_id=concurrent_existing.id,
+            refund_ref=concurrent_existing.refund_ref,
+            checkout_id=concurrent_existing.checkout_id,
+            amount=concurrent_existing.amount,
+            currency=concurrent_existing.currency,
+            reason=concurrent_existing.reason,
+            status=concurrent_existing.status,
+        )
+
     reserved_result = await db.execute(
         select(func.coalesce(func.sum(MerchantRefund.amount), 0)).where(
             MerchantRefund.checkout_id == checkout.id,
