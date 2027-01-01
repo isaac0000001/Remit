@@ -79,7 +79,12 @@ def test_all_backend_models_are_registered_for_migrations():
     from app.crm_models import SupportCase, SupportCaseEvent, SupportCaseNote  # noqa: F401
     from app.internal_transfer_models import InternalWalletTransfer  # noqa: F401
     from app.models import Base
-    from app.merchant_models import Merchant, MerchantApiKey, MerchantCheckout  # noqa: F401
+    from app.merchant_models import (  # noqa: F401
+        Merchant,
+        MerchantApiKey,
+        MerchantCheckout,
+        MerchantRefund,
+    )
     from app.payment_models import Payment  # noqa: F401
 
     expected_tables = {
@@ -100,6 +105,7 @@ def test_all_backend_models_are_registered_for_migrations():
         "merchants",
         "merchant_api_keys",
         "merchant_checkouts",
+        "merchant_refunds",
         "internal_wallet_transfers",
     }
 
