@@ -73,12 +73,12 @@ export default function HomePage() {
         <p className="demo-notice">Balances are retrieved from the Remit ledger. Deposit and international payout services remain unavailable until their approved payment integrations are enabled.</p>
       </section>
       <section className="content-card">
-        <div className="section-heading"><div><h2 className="section-title">The Remit ecosystem</h2><p className="muted">A connected suite for personal, business and institutional finance.</p></div><Sparkles size={20} color="var(--green)" /></div>
+        <div className="section-heading"><div><h2 className="section-title">The Remit ecosystem</h2><p className="muted">A connected suite for personal, business and institutional finance.</p></div><Link href="/products">Explore all products <ChevronRight size={15}/></Link></div>
         <div className="product-grid">
-          <article className="product-tile"><span className="product-icon"><Globe2 size={20}/></span><div><h3>Global Account</h3><p>Multi-currency money management and account services.</p></div><span className="product-state">Building</span></article>
-          <article className="product-tile"><span className="product-icon"><Building2 size={20}/></span><div><h3>Remit Business</h3><p>Business payments, team controls and treasury tools.</p></div><span className="product-state">Building</span></article>
-          <article className="product-tile"><span className="product-icon"><CreditCard size={20}/></span><div><h3>Remit Pay & Cards</h3><p>Merchant acceptance and card services through partners.</p></div><span className="product-state">Planned</span></article>
-          <article className="product-tile"><span className="product-icon"><ShieldCheck size={20}/></span><div><h3>Remit Shield</h3><p>Account protection, risk monitoring and safer payments.</p></div><span className="product-state">Building</span></article>
+          <Link className="product-tile product-tile-link" href="/wallet"><span className="product-icon"><Globe2 size={20}/></span><div><h3>Global Account</h3><p>Multi-currency money management and account services.</p></div><span className="product-state">Open wallet</span></Link>
+          <Link className="product-tile product-tile-link" href="/business"><span className="product-icon"><Building2 size={20}/></span><div><h3>Remit Business</h3><p>Business payments, team controls and treasury tools.</p></div><span className="product-state">Explore</span></Link>
+          <Link className="product-tile product-tile-link" href="/merchant"><span className="product-icon"><CreditCard size={20}/></span><div><h3>Remit Pay</h3><p>Merchant acceptance and settlement services.</p></div><span className="product-state">Explore</span></Link>
+          <Link className="product-tile product-tile-link" href="/security"><span className="product-icon"><ShieldCheck size={20}/></span><div><h3>Remit Shield</h3><p>Account protection, risk monitoring and safer payments.</p></div><span className="product-state">Explore</span></Link>
         </div>
       </section>
     </>}
