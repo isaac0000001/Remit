@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 class InternalWalletTransferCreate(BaseModel):
@@ -12,13 +12,9 @@ class InternalWalletTransferCreate(BaseModel):
 
 
 class InternalWalletTransferResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: UUID
-    sender_customer_id: UUID
-    recipient_customer_id: UUID
-    sender_wallet_id: UUID
-    recipient_wallet_id: UUID
+    sender_remit_id: str
+    recipient_remit_id: str
     amount: Decimal
     currency: str
     status: str
