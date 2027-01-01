@@ -7,12 +7,21 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.merchant_dependencies import MerchantApiPrincipal, require_merchant_scope
 from app.config import settings
 from app.database import get_db
 from app.merchant_models import MerchantCheckout
+from app.models import (
+    AccountType,
+    EntryDirection,
+    LedgerAccount,
+    LedgerEntry,
+    LedgerStatus,
+    LedgerTransaction,
+)
 from app.services.flutterwave import FlutterwaveService
 
 router = APIRouter(prefix="/merchant/v1/checkouts", tags=["Merchant Checkout"])
@@ -225,6 +234,93 @@ async def merchant_flutterwave_webhook(
                 detail="Provider transaction is already linked to another payment.",
             )
 
+        # Merchant collections settle to a dedicated merchant liability
+        # account. They never credit the merchant owner's personal wallet.
+        clearing_code = f"FLUTTERWAVE_MERCHANT_CLEARING:{checkout.currency}"
+        await db.execute(
+            pg_insert(LedgerAccount)
+            .values(
+                account_code=clearing_code,
+                account_type=AccountType.PAYMENT_CLEARING,
+                customer_id=None,
+                wallet_id=None,
+                merchant_id=None,
+                currency=checkout.currency,
+                is_active=True,
+            )
+            .on_conflict_do_nothing(index_elements=["account_code"])
+        )
+        clearing_result = await db.execute(
+            select(LedgerAccount)
+            .where(LedgerAccount.account_code == clearing_code)
+            .with_for_update()
+        )
+        clearing_account = clearing_result.scalar_one()
+        if not clearing_account.is_active or clearing_account.currency != checkout.currency:
+            raise HTTPException(status_code=409, detail="Merchant clearing account is unavailable.")
+
+        merchant_code = f"MERCHANT_BALANCE:{checkout.merchant_id}:{checkout.currency}"
+        await db.execute(
+            pg_insert(LedgerAccount)
+            .values(
+                account_code=merchant_code,
+                account_type=AccountType.MERCHANT_BALANCE,
+                customer_id=None,
+                wallet_id=None,
+                merchant_id=checkout.merchant_id,
+                currency=checkout.currency,
+                is_active=True,
+            )
+            .on_conflict_do_nothing(index_elements=["account_code"])
+        )
+        merchant_account_result = await db.execute(
+            select(LedgerAccount)
+            .where(LedgerAccount.account_code == merchant_code)
+            .with_for_update()
+        )
+        merchant_account = merchant_account_result.scalar_one()
+        if (
+            not merchant_account.is_active
+            or merchant_account.currency != checkout.currency
+            or merchant_account.merchant_id != checkout.merchant_id
+            or merchant_account.account_type != AccountType.MERCHANT_BALANCE
+        ):
+            raise HTTPException(status_code=409, detail="Merchant balance account is unavailable.")
+
+        ledger_reference = f"MERCHANT_CHECKOUT:{checkout.tx_ref}"
+        existing_ledger = await db.execute(
+            select(LedgerTransaction)
+            .where(LedgerTransaction.reference == ledger_reference)
+            .with_for_update()
+        )
+        if existing_ledger.scalar_one_or_none() is not None:
+            raise HTTPException(status_code=409, detail="Merchant settlement ledger reference already exists.")
+
+        ledger_transaction = LedgerTransaction(
+            reference=ledger_reference,
+            status=LedgerStatus.PENDING,
+        )
+        db.add(ledger_transaction)
+        await db.flush()
+        db.add_all(
+            [
+                LedgerEntry(
+                    ledger_transaction_id=ledger_transaction.id,
+                    ledger_account_id=clearing_account.id,
+                    direction=EntryDirection.DEBIT,
+                    amount=checkout.amount,
+                    currency=checkout.currency,
+                ),
+                LedgerEntry(
+                    ledger_transaction_id=ledger_transaction.id,
+                    ledger_account_id=merchant_account.id,
+                    direction=EntryDirection.CREDIT,
+                    amount=checkout.amount,
+                    currency=checkout.currency,
+                ),
+            ]
+        )
+        ledger_transaction.status = LedgerStatus.POSTED
         checkout.status = "successful"
         checkout.provider_transaction_id = verified_id
         await db.flush()
