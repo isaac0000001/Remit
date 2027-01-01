@@ -109,7 +109,7 @@ class MerchantRefund(Base):
             name="ck_merchant_refund_environment",
         ),
         CheckConstraint(
-            "status IN ('requested', 'approved', 'rejected', 'processing', 'succeeded', 'failed')",
+            "status IN ('requested', 'approved', 'authorized', 'rejected', 'processing', 'succeeded', 'failed')",
             name="ck_merchant_refund_status",
         ),
         UniqueConstraint(
@@ -130,5 +130,14 @@ class MerchantRefund(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     reason: Mapped[str] = mapped_column(String(500), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="requested", nullable=False)
+    reviewed_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("admin_users.id"), nullable=True
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    authorized_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("admin_users.id"), nullable=True
+    )
+    authorized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
