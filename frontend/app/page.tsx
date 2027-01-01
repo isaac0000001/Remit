@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeftRight, Send, Wallet as WalletIcon } from "lucide-react";
+import { ArrowLeftRight, Building2, ChevronRight, CreditCard, Globe2, Send, ShieldCheck, Sparkles, Wallet as WalletIcon } from "lucide-react";
 import { apiRequest, hasSession, type Customer, type Wallet } from "@/lib/api";
 
 export default function HomePage() {
@@ -15,7 +15,7 @@ export default function HomePage() {
     let active = true;
     async function load() {
       if (!(await hasSession())) {
-        setMessage("Sign in to view your personal REMIT account information.");
+        setMessage("Sign in to see your personal Remit account overview.");
         setLoading(false);
         return;
       }
@@ -32,10 +32,7 @@ export default function HomePage() {
             return wallet;
           }
         }));
-        if (active) {
-          setCustomer(profile);
-          setWallets(enriched);
-        }
+        if (active) { setCustomer(profile); setWallets(enriched); }
       } catch (err) {
         if (active) setMessage(err instanceof Error ? err.message : "Unable to load account information.");
       } finally {
@@ -48,32 +45,41 @@ export default function HomePage() {
 
   return <>
     <div className="page-heading">
-      <div><h2>Dashboard</h2><p>{customer ? `Welcome, ${customer.first_name}.` : "Your REMIT account overview."}</p></div>
+      <div><h2>Your financial world, in one place.</h2><p>{customer ? `Welcome back, ${customer.first_name}. Here’s your account at a glance.` : "A clearer way to manage money across borders."}</p></div>
     </div>
-    {!loading && message && <section className="card content-card"><p className="muted">{message}</p><div className="balance-actions"><Link className="btn btn-primary" href="/login">Sign in</Link><Link className="btn btn-light" href="/register">Create account</Link></div></section>}
-    {loading && <section className="card content-card"><p className="muted">Loading your account…</p></section>}
+    {!loading && message && <section className="card content-card"><p className="muted">{message}</p><div className="balance-actions"><Link className="btn btn-primary" href="/login">Sign in securely</Link><Link className="btn btn-light" href="/register">Create your account</Link></div></section>}
+    {loading && <section className="card content-card"><p className="muted">Loading your account overview…</p></section>}
     {customer && <>
       <section className="grid">
         <div className="card balance-card">
-          <p className="muted">Account status</p>
+          <p className="muted">REMIT ACCOUNT · ACCOUNT STATUS</p>
           <div className="balance account-status">{customer.status.replaceAll("_", " ")}</div>
           <p className="muted">{customer.email}</p>
           <div className="balance-actions">
-            <Link className="btn btn-primary" href="/wallet"><WalletIcon size={15} /> View Wallet</Link>
-            <Link className="btn btn-light" href="/send"><Send size={15} /> Send Money</Link>
+            <Link className="btn btn-primary" href="/wallet"><WalletIcon size={15} /> Open wallet</Link>
+            <Link className="btn btn-light" href="/wallet-transfer"><ArrowLeftRight size={15} /> Send to Remit user</Link>
           </div>
         </div>
         <div className="card">
-          <h2 className="section-title">Quick links</h2>
-          <Link className="quick-link" href="/send"><Send size={18} /> Send money <span>→</span></Link>
-          <Link className="quick-link" href="/transactions"><ArrowLeftRight size={18} /> View transactions <span>→</span></Link>
-          <Link className="quick-link" href="/wallet"><WalletIcon size={18} /> View wallets <span>→</span></Link>
+          <h2 className="section-title">Your shortcuts</h2>
+          <Link className="quick-link" href="/send"><Send size={17} /> International transfer <ChevronRight size={16} /></Link>
+          <Link className="quick-link" href="/wallet-transfer"><ArrowLeftRight size={17} /> Remit Instant <ChevronRight size={16} /></Link>
+          <Link className="quick-link" href="/transactions"><ArrowLeftRight size={17} /> Account activity <ChevronRight size={16} /></Link>
         </div>
       </section>
       <section className="card content-card">
-        <h2 className="section-title">Wallet balances</h2>
-        {wallets.length === 0 ? <p className="muted">No wallets are currently available for this account.</p> : wallets.map((wallet) => <div className="wallet-row" key={wallet.wallet_id}><strong>{wallet.currency}</strong><strong>{wallet.balance === undefined ? "Balance unavailable" : Number(wallet.balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>)}
-        <p className="demo-notice">Account details and balances are retrieved from the REMIT backend. Transfers and deposits are not enabled.</p>
+        <div className="section-heading"><h2 className="section-title">Your wallets</h2><Link href="/wallet">Manage wallets →</Link></div>
+        {wallets.length === 0 ? <p className="muted">No wallets are currently available for this account.</p> : wallets.map((wallet) => <div className="wallet-row" key={wallet.wallet_id}><div><strong>{wallet.currency} wallet</strong><p className="muted">{wallet.status}</p></div><strong className="wallet-amount">{wallet.balance === undefined ? "Balance unavailable" : `${wallet.currency} ${Number(wallet.balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</strong></div>)}
+        <p className="demo-notice">Balances are retrieved from the Remit ledger. Deposit and international payout services remain unavailable until their approved payment integrations are enabled.</p>
+      </section>
+      <section className="content-card">
+        <div className="section-heading"><div><h2 className="section-title">The Remit ecosystem</h2><p className="muted">A connected suite for personal, business and institutional finance.</p></div><Sparkles size={20} color="var(--green)" /></div>
+        <div className="product-grid">
+          <article className="product-tile"><span className="product-icon"><Globe2 size={20}/></span><div><h3>Global Account</h3><p>Multi-currency money management and account services.</p></div><span className="product-state">Building</span></article>
+          <article className="product-tile"><span className="product-icon"><Building2 size={20}/></span><div><h3>Remit Business</h3><p>Business payments, team controls and treasury tools.</p></div><span className="product-state">Building</span></article>
+          <article className="product-tile"><span className="product-icon"><CreditCard size={20}/></span><div><h3>Remit Pay & Cards</h3><p>Merchant acceptance and card services through partners.</p></div><span className="product-state">Planned</span></article>
+          <article className="product-tile"><span className="product-icon"><ShieldCheck size={20}/></span><div><h3>Remit Shield</h3><p>Account protection, risk monitoring and safer payments.</p></div><span className="product-state">Building</span></article>
+        </div>
       </section>
     </>}
   </>;
