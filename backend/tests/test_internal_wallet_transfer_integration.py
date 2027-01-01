@@ -133,7 +133,7 @@ async def test_internal_transfer_posts_balanced_entries_and_is_idempotent(db_ses
     assert duplicate.id == transfer.id
 
     sender_balance = await LedgerService.get_wallet_balance(db_session, sender.id, sender_wallet.id)
-    recipient_balance = await LedgerService.get_wallet_balance(db_session, recipient.id, recipient_wallet.id)
+    recipient_balance = await LedgerService.get_wallet_balance(db_session, recipient_id, recipient_wallet_id)
     assert sender_balance["balance"] == Decimal("75.00000000")
     assert recipient_balance["balance"] == Decimal("25.00000000")
 
@@ -160,13 +160,18 @@ async def test_insufficient_funds_leaves_recoverable_pending_transfer(db_session
     recipient = await make_customer(db_session, "recipient")
     sender_wallet, sender_account = await make_wallet(db_session, sender)
     sender_account_id = sender_account.id
+    sender_wallet_id = sender_wallet.id
+    sender_id = sender.id
+    recipient_id = recipient.id
     recipient_wallet, _ = await make_wallet(db_session, recipient)
+    recipient_wallet_id = recipient_wallet.id
+    recipient_remit_id = remit_id_for(recipient_id)
 
     with pytest.raises(HTTPException) as error:
         await create_internal_transfer(
             db_session, sender,
-            recipient_remit_id=remit_id_for(recipient.id),
-            sender_wallet_id=sender_wallet.id,
+            recipient_remit_id=recipient_remit_id,
+            sender_wallet_id=sender_wallet_id,
             amount=Decimal("10.00"),
             idempotency_key="internal-transfer-retry",
         )
@@ -182,10 +187,12 @@ async def test_insufficient_funds_leaves_recoverable_pending_transfer(db_session
     assert await db_session.scalar(select(func.count()).select_from(LedgerTransaction)) == 0
 
     await fund_wallet(db_session, sender_account_id, Decimal("20.00"))
+    sender = await db_session.get(Customer, sender_id)
+    assert sender is not None
     retried = await create_internal_transfer(
         db_session, sender,
-        recipient_remit_id=remit_id_for(recipient.id),
-        sender_wallet_id=sender_wallet.id,
+        recipient_remit_id=recipient_remit_id,
+        sender_wallet_id=sender_wallet_id,
         amount=Decimal("10.00"),
         idempotency_key="internal-transfer-retry",
     )
