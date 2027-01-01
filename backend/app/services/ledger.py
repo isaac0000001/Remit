@@ -107,6 +107,7 @@ class LedgerService:
         db: AsyncSession,
         reference: str,
         entries: list[dict],
+        minimum_balances: dict[UUID, Decimal] | None = None,
     ):
 
         if not reference or len(reference) > 100:
@@ -228,6 +229,34 @@ class LedgerService:
                         status_code=400,
                         detail="Ledger currency does not match account currency",
                     )
+
+            # Optional available-balance guard. Accounts are already locked in
+            # deterministic order, so concurrent debits cannot both spend the
+            # same wallet balance.
+            for account_id, minimum_balance in (minimum_balances or {}).items():
+                if account_id not in accounts:
+                    raise HTTPException(status_code=400, detail="Balance guard references an unknown ledger account.")
+                balance_expression = func.coalesce(
+                    func.sum(
+                        case(
+                            (LedgerEntry.direction == EntryDirection.CREDIT, LedgerEntry.amount),
+                            else_=-LedgerEntry.amount,
+                        )
+                    ),
+                    Decimal(0),
+                )
+                balance_result = await db.execute(
+                    select(balance_expression)
+                    .select_from(LedgerEntry)
+                    .join(LedgerTransaction, LedgerTransaction.id == LedgerEntry.ledger_transaction_id)
+                    .where(
+                        LedgerEntry.ledger_account_id == account_id,
+                        LedgerTransaction.status == LedgerStatus.POSTED,
+                    )
+                )
+                current_balance = balance_result.scalar_one()
+                if current_balance < Decimal(str(minimum_balance)):
+                    raise HTTPException(status_code=409, detail="Insufficient available wallet balance.")
 
             transaction = LedgerTransaction(
                 reference=reference,
