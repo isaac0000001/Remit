@@ -17,6 +17,7 @@ import {
 const navigation = [
   { href: "/", label: "Dashboard", icon: Home },
   { href: "/send", label: "Send Money", icon: Send },
+  { href: "/wallet-transfer", label: "Remit-to-Remit", icon: ArrowLeftRight },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/rates", label: "Exchange Rates", icon: Globe },
