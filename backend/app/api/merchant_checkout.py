@@ -1,9 +1,10 @@
+import hmac
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -125,3 +126,106 @@ async def create_merchant_checkout(
         status=checkout.status,
         checkout_url=checkout.checkout_url,
     )
+
+
+
+@router.post("/webhook")
+async def merchant_flutterwave_webhook(
+    request: Request,
+    db: DatabaseSession,
+):
+    """Verify provider events and update merchant collection status only.
+
+    This endpoint intentionally never invokes the customer-wallet settlement
+    function. Merchant ledger posting and merchant payout are separate flows.
+    """
+    if not settings.FLW_SECRET_HASH:
+        raise HTTPException(
+            status_code=503,
+            detail="Webhook authentication is not configured.",
+        )
+
+    received_hash = request.headers.get("verif-hash")
+    expected_hash = settings.FLW_SECRET_HASH.get_secret_value()
+    if not received_hash or not hmac.compare_digest(received_hash, expected_hash):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature.")
+
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid webhook payload.") from exc
+
+    event_data = payload.get("data", {}) if isinstance(payload, dict) else {}
+    transaction_id = event_data.get("id") if isinstance(event_data, dict) else None
+    tx_ref = event_data.get("tx_ref") if isinstance(event_data, dict) else None
+    if not transaction_id or not tx_ref:
+        return {"received": True}
+
+    if not str(transaction_id).isdigit():
+        raise HTTPException(status_code=400, detail="Invalid provider transaction identifier.")
+
+    checkout_result = await db.execute(
+        select(MerchantCheckout).where(MerchantCheckout.tx_ref == str(tx_ref))
+    )
+    checkout_snapshot = checkout_result.scalar_one_or_none()
+    if checkout_snapshot is None:
+        # Do not disclose whether a merchant reference exists.
+        return {"received": True}
+
+    if checkout_snapshot.status == "successful":
+        return {"received": True}
+
+    try:
+        verified = await FlutterwaveService().verify_payment(str(transaction_id))
+        verified_amount = Decimal(str(verified.get("amount", "")))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Provider returned invalid payment verification data.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to verify merchant payment with provider.",
+        ) from exc
+
+    verified_id = str(verified.get("id", ""))
+    if (
+        verified.get("status") != "successful"
+        or str(verified.get("tx_ref", "")) != str(tx_ref)
+        or verified_id != str(transaction_id)
+        or str(verified.get("currency", "")).upper() != checkout_snapshot.currency
+        or verified_amount != checkout_snapshot.amount
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Payment verification did not match the merchant checkout.",
+        )
+
+    async with db.begin():
+        locked_result = await db.execute(
+            select(MerchantCheckout)
+            .where(MerchantCheckout.tx_ref == str(tx_ref))
+            .with_for_update()
+        )
+        checkout = locked_result.scalar_one_or_none()
+        if checkout is None:
+            return {"received": True}
+        if checkout.status == "successful":
+            return {"received": True}
+        if checkout.status != "pending":
+            raise HTTPException(
+                status_code=409,
+                detail="Merchant checkout is not awaiting payment.",
+            )
+        if checkout.provider_transaction_id not in (None, verified_id):
+            raise HTTPException(
+                status_code=409,
+                detail="Provider transaction is already linked to another payment.",
+            )
+
+        checkout.status = "successful"
+        checkout.provider_transaction_id = verified_id
+        await db.flush()
+
+    return {"received": True}
