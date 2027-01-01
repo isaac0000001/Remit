@@ -9,7 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.merchant_dependencies import MerchantApiPrincipal, require_merchant_scope
 from app.database import get_db
-from app.models import AccountType, EntryDirection, LedgerAccount, LedgerEntry, LedgerStatus, LedgerTransaction
+from app.models import (
+    AccountType,
+    EntryDirection,
+    LedgerAccount,
+    LedgerEntry,
+    LedgerStatus,
+    LedgerTransaction,
+)
 
 router = APIRouter(prefix="/merchant/v1", tags=["Merchant Balance"])
 DatabaseSession = Annotated[AsyncSession, Depends(get_db)]
@@ -57,7 +64,7 @@ async def get_merchant_balances(
         .order_by(LedgerAccount.currency)
     )
     return [
-        MerchantCurrencyBalance(currency=currency, ledger_balance=amount or Decimal("0"))
+        MerchantCurrencyBalance(currency=currency, ledger_balance=amount or Decimal(0))
         for currency, amount in result.all()
     ]
 
