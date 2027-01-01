@@ -20,6 +20,7 @@ from app.api.merchant_checkout import router as merchant_checkout_router
 from app.api.merchants import router as merchants_router
 from app.api.payments import router as payments_router
 from app.api.transfers import router as transfers_router
+from app.api.wallet_transfers import router as wallet_transfers_router
 from app.config import get_settings
 from app.database import (
     check_database_connection,
@@ -414,6 +415,8 @@ app.include_router(merchant_checkout_router, prefix=API_PREFIX)
 app.include_router(payments_router)
 
 app.include_router(transfers_router)
+
+app.include_router(wallet_transfers_router)
 
 
 # =========================================================
