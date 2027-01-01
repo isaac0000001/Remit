@@ -3,8 +3,8 @@ import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "REMIT | International Money Transfers",
-  description: "A smarter way to manage international money transfers and payments.",
+  title: "REMIT Global | Your financial world, connected",
+  description: "Manage your Remit account and explore a connected global financial platform.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
