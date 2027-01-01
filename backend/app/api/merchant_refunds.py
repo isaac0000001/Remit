@@ -1,6 +1,6 @@
 from decimal import Decimal
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -111,7 +111,7 @@ async def create_merchant_refund(
         checkout_id=checkout.id,
         environment=principal.environment,
         idempotency_key=idempotency_key,
-        refund_ref=f"RMT-REF-{UUID(int=0).hex[:8].upper()}-{UUID(bytes=__import__('os').urandom(16)).hex[:12].upper()}",
+        refund_ref=f"RMT-REF-{uuid4().hex.upper()}",nt=0).hex[:8].upper()}-{UUID(bytes=__import__('os').urandom(16)).hex[:12].upper()}",
         amount=data.amount,
         currency=checkout.currency,
         reason=data.reason.strip(),
