@@ -17,8 +17,6 @@ export default function TransactionsPage() {
   const [hasMore, setHasMore] = useState(false);
   const [moreError, setMoreError] = useState("");
 
-  const PAGE_SIZE = 50;
-
   useEffect(() => {
     let active = true;
     async function load() {
@@ -27,8 +25,8 @@ export default function TransactionsPage() {
         return;
       }
       try {
-        const result = await apiRequest<Transfer[]>("/transfers/?limit=50&offset=0");
-        if (active) { setItems(result); setHasMore(result.length === pageSize); }
+        const result = await apiRequest<Transfer[]>(`/transfers/?limit=${PAGE_SIZE}&offset=0`);
+        if (active) { setItems(result); setHasMore(result.length === PAGE_SIZE); }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Could not load transactions.");
       } finally { if (active) setLoading(false); }
@@ -42,12 +40,12 @@ export default function TransactionsPage() {
     setLoadingMore(true);
     setMoreError("");
     try {
-      const result = await apiRequest<Transfer[]>(`/transfers/?limit=${pageSize}&offset=${items.length}`);
+      const result = await apiRequest<Transfer[]>(`/transfers/?limit=${PAGE_SIZE}&offset=${items.length}`);
       setItems((current) => {
         const known = new Set(current.map((item) => item.id));
         return [...current, ...result.filter((item) => !known.has(item.id))];
       });
-      setHasMore(result.length === pageSize);
+      setHasMore(result.length === PAGE_SIZE);
     } catch (err) {
       setMoreError(err instanceof Error ? err.message : "Could not load older transactions.");
     } finally {
