@@ -5,12 +5,17 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowDownLeft, ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
 import { apiRequest, hasSession, type Transfer } from "@/lib/api";
 
+const TRANSACTION_PAGE_LIMIT = 50;
+
 export default function TransactionsPage() {
   const [items, setItems] = useState<Transfer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -20,8 +25,8 @@ export default function TransactionsPage() {
         return;
       }
       try {
-        const result = await apiRequest<Transfer[]>(`/transfers/?limit=50&offset=0`);
-        if (active) { setItems(result); setHasMore(result.length === 50); }
+        const result = await apiRequest<Transfer[]>(`/transfers/?limit=${TRANSACTION_PAGE_LIMIT}&offset=0`);
+        if (active) { setItems(result); setHasMore(result.length === TRANSACTION_PAGE_LIMIT); }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Could not load transactions.");
       } finally { if (active) setLoading(false); }
@@ -29,6 +34,24 @@ export default function TransactionsPage() {
     void load();
     return () => { active = false; };
   }, []);
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setMoreError("");
+    try {
+      const result = await apiRequest<Transfer[]>(`/transfers/?limit=${TRANSACTION_PAGE_LIMIT}&offset=${items.length}`);
+      setItems((current) => {
+        const known = new Set(current.map((item) => item.id));
+        return [...current, ...result.filter((item) => !known.has(item.id))];
+      });
+      setHasMore(result.length === TRANSACTION_PAGE_LIMIT);
+    } catch (err) {
+      setMoreError(err instanceof Error ? err.message : "Could not load older transactions.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const filtered = useMemo(() => items.filter((item) => {
     const matchesStatus = statusFilter === "all" || item.status.toLowerCase() === statusFilter;
@@ -45,7 +68,7 @@ export default function TransactionsPage() {
       <article className="card activity-summary"><span className="activity-summary-icon"><SlidersHorizontal size={18}/></span><div><small>Shown below</small><strong>{loading ? "—" : filtered.length}</strong></div></article>
     </section>
     <section className="card content-card activity-card">
-      <div className="section-heading"><div><h3 className="section-title">Transfer history</h3><p className="muted">Recent records returned by your Remit account.</p></div><span className="wallet-count">Latest 50</span></div>
+      <div className="section-heading"><div><h3 className="section-title">Transfer history</h3><p className="muted">Recent records returned by your Remit account.</p></div><span className="wallet-count">{items.length} loaded</span></div>
       <div className="activity-toolbar"><label className="activity-search"><Search size={16}/><input value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search name, currency or status" aria-label="Search transactions"/></label><label className="activity-filter"><span>Filter</span><select value={statusFilter} onChange={(event)=>setStatusFilter(event.target.value)} aria-label="Filter transaction status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="completed">Completed</option><option value="succeeded">Succeeded</option><option value="failed">Failed</option><option value="rejected">Rejected</option></select></label></div>
       {loading && <div className="wallet-loading"><span className="loading-dot"/> Loading transaction history…</div>}
       {!loading && error && <p className="form-error" role="alert">{error} <Link href="/login">Sign in</Link></p>}
@@ -57,6 +80,8 @@ export default function TransactionsPage() {
           <div className="transaction-right"><p className="transaction-amount">{item.source_currency} {Number(item.source_amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</p><span className={`status activity-status ${completed ? "is-complete" : ""}`}>{item.status}</span></div>
         </article>;
       })}
+      {!loading && !error && hasMore && <div className="activity-load-more"><button className="btn btn-light" type="button" onClick={loadMore} disabled={loadingMore}>{loadingMore ? "Loading older activity…" : "Load older transactions"}</button>{moreError && <p className="form-error" role="alert">{moreError}</p>}</div>}
+      {!loading && !error && !hasMore && items.length > 0 && <p className="activity-history-end">You’re viewing all available transfer records.</p>}
     </section>
     <p className="demo-notice">This view displays transfer records returned by your account. It does not include unposted activity or guarantee that an external payout has settled unless the transaction status confirms it.</p>
   </>;
