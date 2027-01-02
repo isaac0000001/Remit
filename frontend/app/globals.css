@@ -91,3 +91,9 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:inheri
 .send-readiness{display:flex;align-items:flex-start;gap:12px;margin-top:17px;padding:16px;border:1px solid #dcebe8;border-radius:13px;background:#f0f8f6;color:var(--green-dark)}.send-readiness>svg{flex:0 0 auto}.send-readiness strong{display:block;color:var(--navy);font-size:12px;margin-bottom:5px}.send-readiness p{color:#526d70;font-size:10px;line-height:1.7}
 .product-tile-link{text-decoration:none;transition:border-color .18s,transform .18s,box-shadow .18s}.product-tile-link:hover{border-color:#9bd9c7;transform:translateY(-2px);box-shadow:0 10px 25px rgba(16,36,58,.06)}
 @media(max-width:700px){.send-page-heading{flex-direction:column}.send-hero{grid-template-columns:1fr;padding:22px;min-height:0}.send-hero-visual{min-height:145px}.send-globe{width:90px;height:90px}.corridor-grid,.send-benefit-grid{grid-template-columns:1fr}.corridor-card{padding:13px}.send-section-heading{align-items:flex-start;flex-direction:column}}
+
+/* Navigation accessibility and compact secure-session indicator */
+.session-indicator{display:inline-flex;align-items:center;gap:6px;color:#58717c;font-size:10px;font-weight:800;white-space:nowrap}
+.session-indicator svg{color:var(--green-dark)}
+.nav-item:focus-visible,.logo:focus-visible,.profile a:focus-visible,.text-button:focus-visible{outline:3px solid #62cba9;outline-offset:3px}
+@media(max-width:700px){.sidebar{position:sticky;top:0;z-index:30;box-shadow:0 7px 20px rgba(16,36,58,.08)}.sidebar nav{overscroll-behavior-x:contain;scroll-padding-inline:12px}.nav-item{min-height:40px}.session-indicator{font-size:9px}}
