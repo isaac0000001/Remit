@@ -20,8 +20,8 @@ export default function TransactionsPage() {
         return;
       }
       try {
-        const result = await apiRequest<Transfer[]>("/transfers/?limit=50&offset=0");
-        if (active) setItems(result);
+        const result = await apiRequest<Transfer[]>(`/transfers/?limit=50&offset=0`);
+        if (active) { setItems(result); setHasMore(result.length === 50); }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Could not load transactions.");
       } finally { if (active) setLoading(false); }
