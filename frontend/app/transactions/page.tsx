@@ -80,6 +80,8 @@ export default function TransactionsPage() {
           <div className="transaction-right"><p className="transaction-amount">{item.source_currency} {Number(item.source_amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</p><span className={`status activity-status ${completed ? "is-complete" : ""}`}>{item.status}</span></div>
         </article>;
       })}
+      {!loading && !error && hasMore && <div className="activity-load-more"><button className="btn btn-light" type="button" onClick={loadMore} disabled={loadingMore}>{loadingMore ? "Loading older activity…" : "Load older transactions"}</button>{moreError && <p className="form-error" role="alert">{moreError}</p>}</div>}
+      {!loading && !error && !hasMore && items.length > 0 && <p className="activity-history-end">You’re viewing all available transfer records.</p>}
     </section>
     <p className="demo-notice">This view displays transfer records returned by your account. It does not include unposted activity or guarantee that an external payout has settled unless the transaction status confirms it.</p>
   </>;
