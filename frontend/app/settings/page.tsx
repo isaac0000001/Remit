@@ -4,7 +4,7 @@ import "./settings-hub.css";
 
 const sections = [
   { href: "/security", icon: ShieldCheck, title: "Security Centre", description: "Explore account protection, sign-in safeguards, devices and recovery controls.", state: "Security preview" },
-  { href: "/products", icon: UserRound, title: "Profile and identity", description: "Review the identity and account capabilities planned for your Remit profile.", state: "Integration pending" },
+  { href: "/profile", icon: UserRound, title: "Profile and identity", description: "Review the identity and account verification areas for your Remit profile.", state: "Profile overview" },
   { href: "/transactions", icon: Bell, title: "Activity and alerts", description: "Review your available transaction history. Notification preferences are not connected yet.", state: "Activity available" },
   { href: "/wallet", icon: Wallet, title: "Wallet preferences", description: "View your currency accounts and ledger-backed balances.", state: "Wallet view available" },
 ];
