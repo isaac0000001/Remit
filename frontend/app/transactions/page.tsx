@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowDownLeft, ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
 import { apiRequest, hasSession, type Transfer } from "@/lib/api";
 
+const PAGE_SIZE = 50;
+
 export default function TransactionsPage() {
   const [items, setItems] = useState<Transfer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,7 +17,7 @@ export default function TransactionsPage() {
   const [hasMore, setHasMore] = useState(false);
   const [moreError, setMoreError] = useState("");
 
-  const pageSize = 50;
+  const PAGE_SIZE = 50;
 
   useEffect(() => {
     let active = true;
