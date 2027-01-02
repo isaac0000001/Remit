@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowDownLeft, ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
 import { apiRequest, hasSession, type Transfer } from "@/lib/api";
 
-const PAGE_SIZE = 50;
+const TRANSACTION_PAGE_LIMIT = 50;
 
 export default function TransactionsPage() {
   const [items, setItems] = useState<Transfer[]>([]);
@@ -25,8 +25,8 @@ export default function TransactionsPage() {
         return;
       }
       try {
-        const result = await apiRequest<Transfer[]>(`/transfers/?limit=${PAGE_SIZE}&offset=0`);
-        if (active) { setItems(result); setHasMore(result.length === PAGE_SIZE); }
+        const result = await apiRequest<Transfer[]>(`/transfers/?limit=${TRANSACTION_PAGE_LIMIT}&offset=0`);
+        if (active) { setItems(result); setHasMore(result.length === TRANSACTION_PAGE_LIMIT); }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Could not load transactions.");
       } finally { if (active) setLoading(false); }
@@ -40,12 +40,12 @@ export default function TransactionsPage() {
     setLoadingMore(true);
     setMoreError("");
     try {
-      const result = await apiRequest<Transfer[]>(`/transfers/?limit=${PAGE_SIZE}&offset=${items.length}`);
+      const result = await apiRequest<Transfer[]>(`/transfers/?limit=${TRANSACTION_PAGE_LIMIT}&offset=${items.length}`);
       setItems((current) => {
         const known = new Set(current.map((item) => item.id));
         return [...current, ...result.filter((item) => !known.has(item.id))];
       });
-      setHasMore(result.length === PAGE_SIZE);
+      setHasMore(result.length === TRANSACTION_PAGE_LIMIT);
     } catch (err) {
       setMoreError(err instanceof Error ? err.message : "Could not load older transactions.");
     } finally {
