@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Activity, ArrowLeftRight, Bell, Blocks, CircleHelp, CreditCard, Globe2, Home, LogOut, Send, Settings, ShieldCheck, Wallet } from "lucide-react";
+import { Activity, ArrowLeftRight, Blocks, Globe2, Home, LockKeyhole, LogOut, Send, Settings, ShieldCheck, Wallet } from "lucide-react";
 
 const navigation = [
   { heading: "YOUR MONEY" },
@@ -53,11 +53,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sidebar">
         <Link className="logo" href="/" aria-label="REMIT home">REMIT<span>.</span></Link>
         <nav aria-label="Main navigation">
-          {navigation.map((item) => "heading" in item
-            ? <p className="nav-label" key={item.heading}>{item.heading}</p>
-            : <Link className={`nav-item${pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/")) ? " active" : ""}`} href={item.href} key={item.href} aria-current={pathname === item.href ? "page" : undefined}>
-                <item.icon size={17} strokeWidth={1.9} />{item.label}
-              </Link>)}
+          {navigation.map((item) => {
+            if ("heading" in item) return <p className="nav-label" key={item.heading}>{item.heading}</p>;
+            const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
+            return <Link className={`nav-item${isActive ? " active" : ""}`} href={item.href} key={item.href} aria-current={isActive ? "page" : undefined}>
+              <item.icon size={17} strokeWidth={1.9} />{item.label}
+            </Link>;
+          })}
         </nav>
         <div className="sidebar-bottom">
           <ShieldCheck size={20} />
@@ -69,9 +71,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="topbar">
           <div className="welcome"><h1>REMIT GLOBAL</h1><p>Your money, connected worldwide.</p></div>
           <div className="profile">
-            <Bell size={19} aria-hidden="true" />
             {signedIn
-              ? <><span>Secure session</span><button className="text-button" type="button" onClick={signOut}><LogOut size={14} /> Sign out</button></>
+              ? <><span className="session-indicator"><LockKeyhole size={14} /> Secure session</span><button className="text-button" type="button" onClick={signOut}><LogOut size={14} /> Sign out</button></>
               : <><Link href="/login">Sign in</Link><Link className="btn btn-primary" href="/register">Open account</Link></>}
           </div>
         </header>
